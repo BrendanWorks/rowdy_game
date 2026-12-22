@@ -63,6 +63,7 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
   const audioCtx = useRef<AudioContext | null>(null);
   const [score, setScore] = useState(0);
   const [isStarted, setIsStarted] = useState(false);
+  const [showTouchHint, setShowTouchHint] = useState(false);
   const [totalSpawned, setTotalSpawned] = useState(0);
   const scoreRef = useRef(0);
   const timeRemainingRef = useRef(timeRemaining);
@@ -76,7 +77,8 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
     },
     canSkipQuestion: false,
     hideTimer: false,
-    pauseTimer: false,
+    // The round's clock waits for the player to tap Start
+    pauseTimer: !isStarted,
   }));
 
   const gameState = useRef({
@@ -142,11 +144,20 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
       try {
         // Start whatever the answer is: without tilt, the player can still
         // steer by touch or keyboard
-        await (DeviceOrientationEvent as any).requestPermission();
-      } catch { }
+        const permission = await (DeviceOrientationEvent as any).requestPermission();
+        if (permission !== 'granted') setShowTouchHint(true);
+      } catch {
+        setShowTouchHint(true);
+      }
     }
     setIsStarted(true);
   };
+
+  useEffect(() => {
+    if (!isStarted || !showTouchHint) return;
+    const timer = setTimeout(() => setShowTouchHint(false), 4000);
+    return () => clearTimeout(timer);
+  }, [isStarted, showTouchHint]);
 
   useEffect(() => {
     if (!isStarted) return;
@@ -188,6 +199,7 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
     };
     const onPointerDown = (e: PointerEvent) => {
       steeringPointer = e.pointerId;
+      setShowTouchHint(false);
       steer(e);
     };
     const onPointerMove = (e: PointerEvent) => {
@@ -625,6 +637,17 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
               {MAX_MARBLES - totalSpawned}
             </span>
           </div>
+        </div>
+      )}
+
+      {isStarted && showTouchHint && (
+        <div className="absolute inset-x-0 top-1/3 z-10 flex justify-center px-4 pointer-events-none">
+          <p
+            className="px-4 py-3 bg-black/80 border-2 border-cyan-400 rounded-lg text-cyan-300 text-sm font-bold text-center"
+            style={{ boxShadow: '0 0 20px rgba(0,255,255,0.4)' }}
+          >
+            Hold left or right to steer
+          </p>
         </div>
       )}
 
