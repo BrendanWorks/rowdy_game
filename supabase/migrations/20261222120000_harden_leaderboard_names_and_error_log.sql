@@ -5,8 +5,8 @@ BEGIN;
 DO $check$
 BEGIN
   IF to_regclass('public.player_names') IS NOT NULL
-     OR (SELECT md5(replace(prosrc, E'\r', '')) FROM pg_proc WHERE oid = 'public.validate_leaderboard_score()'::regprocedure) <> 'd1c204617f4f25443835684c87824abc'
-     OR (SELECT md5(replace(prosrc, E'\r', '')) FROM pg_proc WHERE oid = 'public.check_leaderboard_rate_limit()'::regprocedure) <> '40a62095689047a625cc7327d64661ec'
+     OR (SELECT md5(regexp_replace(prosrc, '\s', '', 'g')) FROM pg_proc WHERE oid = 'public.validate_leaderboard_score()'::regprocedure) <> '48c38b27a483d94e0f8663be2e313d21'
+     OR (SELECT md5(regexp_replace(prosrc, '\s', '', 'g')) FROM pg_proc WHERE oid = 'public.check_leaderboard_rate_limit()'::regprocedure) <> '2d50026e0ee9b0d8383cf4055d94a57e'
   THEN
     RAISE EXCEPTION 'Nothing was changed: the current database rules are not what this script expected.';
   END IF;
