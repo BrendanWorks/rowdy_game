@@ -82,7 +82,7 @@ const Slot = forwardRef<GameHandle, GameProps>(function Slot(
   useEffect(() => {
     audioManager.loadSound('global-win', '/sounds/global/SmallWin.mp3', 2);
     audioManager.loadSound('global-wrong', '/sounds/global/wrong_optimized.mp3', 2);
-    audioManager.loadSound('ranky-select', '/sounds/ranky/Select_Optimized.mp3', 3);
+    audioManager.loadSound('ranky-select', '/sounds/ranky/ranky_select_optimized.mp3', 3);
   }, []);
 
   // Tracks whether the round timer has actually been running, so expiry is
