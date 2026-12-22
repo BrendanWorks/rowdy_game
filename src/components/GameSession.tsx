@@ -22,28 +22,40 @@ import GameWrapper from './GameWrapper';
 import RoundResults from './RoundResults';
 import CelebrationScreen from './CelebrationScreen';
 
-const OddManOut = React.lazy(() => import('./OddManOut'));
-const PhotoMystery = React.lazy(() => import('./PhotoMystery.jsx'));
-const RankAndRoll = React.lazy(() => import('./RankAndRoll'));
-const SnapShot = React.lazy(() => import('./SnapShot'));
-const SplitDecision = React.lazy(() => import('./SplitDecision'));
-const Snake = React.lazy(() => import('./Snake'));
-const FakeOut = React.lazy(() => import('./FakeOut'));
-const HiveMind = React.lazy(() => import('./HiveMind'));
-const Superlative = React.lazy(() => import('./Superlative'));
-const TrueFalse = React.lazy(() => import('./TrueFalse'));
-const MultipleChoice = React.lazy(() => import('./MultipleChoice'));
-const Tracer = React.lazy(() => import('./Tracer'));
-const Clutch = React.lazy(() => import('./Clutch'));
-const Flashbang = React.lazy(() => import('./Flashbang'));
-const ColorClash = React.lazy(() => import('./ColorClash'));
-const Recall = React.lazy(() => import('./Recall'));
-const Slot = React.lazy(() => import('./Slot'));
-const Pivot = React.lazy(() => import('./Pivot'));
-const Debris = React.lazy(() => import('./Debris'));
-const ZenGravity = React.lazy(() => import('./ZenGravity'));
-const Pop = React.lazy(() => import('./Pop'));
-const UpYours = React.lazy(() => import('./UpYours'));
+// Each game's code is a separate file whose name changes with every deploy,
+// and the old files disappear. Remembering how to load each one lets a level
+// fetch its games up front, so a deploy mid-level can't break a later round.
+type GameLoader = () => Promise<{ default: GameConfig['component'] }>;
+const gameLoaders = new Map<GameConfig['component'], GameLoader>();
+
+function lazyGame(load: GameLoader) {
+  const component = React.lazy(load);
+  gameLoaders.set(component, load);
+  return component;
+}
+
+const OddManOut = lazyGame(() => import('./OddManOut'));
+const PhotoMystery = lazyGame(() => import('./PhotoMystery.jsx'));
+const RankAndRoll = lazyGame(() => import('./RankAndRoll'));
+const SnapShot = lazyGame(() => import('./SnapShot'));
+const SplitDecision = lazyGame(() => import('./SplitDecision'));
+const Snake = lazyGame(() => import('./Snake'));
+const FakeOut = lazyGame(() => import('./FakeOut'));
+const HiveMind = lazyGame(() => import('./HiveMind'));
+const Superlative = lazyGame(() => import('./Superlative'));
+const TrueFalse = lazyGame(() => import('./TrueFalse'));
+const MultipleChoice = lazyGame(() => import('./MultipleChoice'));
+const Tracer = lazyGame(() => import('./Tracer'));
+const Clutch = lazyGame(() => import('./Clutch'));
+const Flashbang = lazyGame(() => import('./Flashbang'));
+const ColorClash = lazyGame(() => import('./ColorClash'));
+const Recall = lazyGame(() => import('./Recall'));
+const Slot = lazyGame(() => import('./Slot'));
+const Pivot = lazyGame(() => import('./Pivot'));
+const Debris = lazyGame(() => import('./Debris'));
+const ZenGravity = lazyGame(() => import('./ZenGravity'));
+const Pop = lazyGame(() => import('./Pop'));
+const UpYours = lazyGame(() => import('./UpYours'));
 import AuthModal from './AuthModal';
 import ErrorBoundary from './ErrorBoundary';
 import LeaderboardPostRound from './LeaderboardPostRound';
@@ -130,6 +142,11 @@ const SLUG_ALIASES: { [key: string]: string } = {
   'ranky': 'rank-and-roll',
 };
 
+// A failure here is ignored on purpose: the round loads its game again when it
+// starts, and an unhandled rejection would reload the page (see main.tsx)
+const loadGames = (games: GameConfig[]) =>
+  Promise.allSettled(games.map(game => gameLoaders.get(game.component)?.()));
+
 type PlaylistRoundMetadata =
   | { type: 'procedural'; game_slug: string }
   | { type: 'multi-puzzle'; puzzle_ids: number[] }
@@ -145,6 +162,20 @@ interface PlaylistRound {
   metadata: PlaylistRoundMetadata;
   game_name: string;
 }
+
+const getRoundGameSlug = (round: PlaylistRound): string | null => {
+  const slug = round.game_id
+    ? GAME_ID_TO_SLUG[round.game_id]
+    : 'game_slug' in round.metadata ? round.metadata.game_slug : null;
+  return slug ? SLUG_ALIASES[slug] ?? slug : null;
+};
+
+// This level's games first, then the rest, so later levels are covered too
+const preloadGames = async (rounds: PlaylistRound[]) => {
+  const slugs = new Set(rounds.map(getRoundGameSlug));
+  await loadGames(GAME_REGISTRY.filter(game => slugs.has(game.id)));
+  await loadGames(GAME_REGISTRY.filter(game => !slugs.has(game.id)));
+};
 
 interface RoundData {
   gameId: string;
@@ -218,19 +249,11 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
         return;
       }
 
-      let gameSlug: string | null = null;
-
-      if (round.game_id) {
-        gameSlug = GAME_ID_TO_SLUG[round.game_id];
-      } else if ('game_slug' in round.metadata) {
-        gameSlug = round.metadata.game_slug;
-      }
-
+      const gameSlug = getRoundGameSlug(round);
       if (!gameSlug) {
         return;
       }
 
-      gameSlug = SLUG_ALIASES[gameSlug] ?? gameSlug;
       setCurrentGameSlug(gameSlug);
 
       if ('superlative_puzzle_ids' in round.metadata) {
@@ -344,6 +367,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
       }));
 
       setPlaylistRounds(transformedRounds);
+      void preloadGames(transformedRounds);
 
       loadRound(1, transformedRounds);
       setShowLevelIntro(true);
