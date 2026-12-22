@@ -8,6 +8,16 @@ publish = "dist"
 NODE_VERSION = "20"
 SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_ANON_KEY"
 
+# Stop other sites from embedding the game or guessing file types
+[[headers]]
+for = "/*"
+[headers.values]
+Content-Security-Policy = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+X-Frame-Options = "SAMEORIGIN"
+X-Content-Type-Options = "nosniff"
+Referrer-Policy = "strict-origin-when-cross-origin"
+Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
 # Vite emits content-hashed filenames under /assets, so they can be cached forever
 [[headers]]
 for = "/assets/*"

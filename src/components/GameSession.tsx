@@ -584,7 +584,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         const saveToSupabase = async () => {
           const isOnline = navigator.onLine;
 
-          const queueFallback = async (displayName: string) => {
+          const queueFallback = async () => {
             addToQueue({
               sessionId,
               userId: user.id,
@@ -598,13 +598,12 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
               },
               results: sessionData.results,
               roundCount: roundScores.length,
-              displayName,
             });
           };
 
           try {
             if (!isOnline) {
-              await queueFallback(user.email?.split('@')[0] || 'Anonymous');
+              await queueFallback();
               if (!cancelled) setSessionSaved(true);
               return;
             }
@@ -621,20 +620,9 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
 
             await saveAllRoundResults(sessionId, user.id, sessionData.results);
 
-            const { data: profile } = await supabase
-              .from('user_profiles')
-              .select('email')
-              .eq('id', user.id)
-              .maybeSingle();
-
-            const displayName = user.email?.split('@')[0]
-              || profile?.email?.split('@')[0]
-              || 'Anonymous';
-
             await insertLeaderboardEntry({
               userId: user.id,
               score: Math.round(sessionData.session.totalScore),
-              displayName,
               playlistId: playlistId ?? null,
               roundCount: roundScores.length,
             });
@@ -646,7 +634,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
             if (!cancelled) {
               logClientError(error, { source: 'saveSession', session_id: sessionId });
               try {
-                await queueFallback(user.email?.split('@')[0] || 'Anonymous');
+                await queueFallback();
                 setSessionSaved(true);
               } catch {
                 // silent - best effort
@@ -1265,7 +1253,6 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       return (
         <LeaderboardPostRound
           currentUserId={user?.id ?? null}
-          playerName={user?.email?.split('@')[0] ?? null}
           playlistId={playlistId ?? null}
           playerScore={Math.round(sessionTotal.totalScore)}
           onContinue={handleLeaderboardContinue}

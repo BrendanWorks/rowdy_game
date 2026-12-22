@@ -9,7 +9,6 @@ import { ArcadeKingBadgeIcon } from './ArcadeKingBadge';
 
 interface LeaderboardPostRoundProps {
   currentUserId: string | null;
-  playerName: string | null;
   playlistId: number | null;
   playerScore: number;
   onContinue: () => void;
@@ -161,13 +160,13 @@ const AUTO_ADVANCE_RESET_MS = 5000;
 
 export default function LeaderboardPostRound({
   currentUserId,
-  playerName,
   playlistId,
   playerScore,
   onContinue,
 }: LeaderboardPostRoundProps) {
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [playerRank, setPlayerRank] = useState<number | null>(null);
+  const [playerName, setPlayerName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [visible, setVisible] = useState(false);
   const cache = useRef<{ entries: LeaderboardEntry[]; playerRank: number | null } | null>(null);
@@ -219,10 +218,11 @@ export default function LeaderboardPostRound({
           if (!currentUserId) return null;
           const { data } = await supabase
             .from('leaderboard_lifetime')
-            .select('user_id, lifetime_score')
+            .select('user_id, lifetime_score, display_name')
             .eq('user_id', currentUserId)
             .maybeSingle();
           if (!data) return null;
+          if (!cancelled) setPlayerName(data.display_name);
           const { count } = await supabase
             .from('leaderboard_lifetime')
             .select('user_id', { count: 'exact', head: true })
