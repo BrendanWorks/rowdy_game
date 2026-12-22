@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { Mail, CircleCheck as CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { startGoogleSignIn } from '../lib/googleSignIn';
 
 interface AuthPageProps {
   onPlayAsGuest?: () => void;
+  initialError?: string;
 }
 
-export default function AuthPage({ onPlayAsGuest }: AuthPageProps) {
+export default function AuthPage({ onPlayAsGuest, initialError = '' }: AuthPageProps) {
   const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
@@ -17,11 +19,7 @@ export default function AuthPage({ onPlayAsGuest }: AuthPageProps) {
     try {
       setError('');
       setLoading(true);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin },
-      });
-      if (error) throw error;
+      await startGoogleSignIn();
     } catch (err: any) {
       setError(err.message);
       setLoading(false);
@@ -82,6 +80,12 @@ export default function AuthPage({ onPlayAsGuest }: AuthPageProps) {
             <span>Continue with Google</span>
           </button>
 
+          {error && (
+            <div role="alert" className="mb-4 p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
+              <p className="text-sm text-red-200">{error}</p>
+            </div>
+          )}
+
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 border-t border-red-500/20"></div>
             <span className="text-xs text-red-500/60">or</span>
@@ -113,11 +117,6 @@ export default function AuthPage({ onPlayAsGuest }: AuthPageProps) {
             </div>
           ) : (
             <form onSubmit={handleMagicLink} className="space-y-3">
-              {error && (
-                <div className="p-3 bg-red-500/20 border border-red-500/30 rounded-lg">
-                  <p className="text-xs text-red-200">{error}</p>
-                </div>
-              )}
               <div className="relative">
                 <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-500/50" />
                 <input
