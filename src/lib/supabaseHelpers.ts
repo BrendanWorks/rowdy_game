@@ -229,7 +229,6 @@ export async function fetchSpeedDemonUserId(): Promise<string | null> {
 export interface InsertLeaderboardEntryParams {
   userId: string;
   score: number;
-  displayName: string;
   gameId?: number | null;
   playlistId?: number | null;
   roundCount?: number;
@@ -242,7 +241,7 @@ export async function insertLeaderboardEntry(
     const { error } = await supabase.from('leaderboard_entries').insert({
       user_id: params.userId,
       score: Math.round(params.score),
-      display_name: params.displayName,
+      // the database fills in the player's name
       game_id: params.gameId ?? null,
       playlist_id: params.playlistId ?? null,
       round_count: params.roundCount ?? 0,

@@ -52,7 +52,6 @@ async function submitQueued(submission: QueuedSubmission): Promise<void> {
   await insertLeaderboardEntry({
     userId: submission.userId,
     score: Math.round(submission.session.totalScore),
-    displayName: submission.displayName,
     playlistId: submission.playlistId,
     roundCount: submission.roundCount,
   });
