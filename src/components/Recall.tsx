@@ -54,6 +54,11 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
   const showTimeoutRef = useRef<number | null>(null);
   const roundTimeoutRef = useRef<number | null>(null);
   const lastSoundKeyRef = useRef<string>('');
+  // Set once a tap settles the current attempt (a mistake or a finished
+  // sequence). The phase stays 'input' until the next round's timer fires, so
+  // without this, extra taps in that gap cost more lives and queue timers that
+  // restart the game after Game Over.
+  const inputLockedRef = useRef(false);
   const [phase, setPhase] = useState<Phase>('countdown');
   const [sequence, setSequence] = useState<number[]>([]);
   const [playerIndex, setPlayerIndex] = useState(0);
@@ -171,6 +176,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
   const startGame = useCallback(() => {
     clearTimers();
     initAudio();
+    inputLockedRef.current = false;
     lastSoundKeyRef.current = '';
     setScore(0);
     setLevel(1);
@@ -253,6 +259,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
 
   const scheduleNextRound = (nextSequence: number[]) => {
     clearTimers();
+    inputLockedRef.current = false;
     lastSoundKeyRef.current = '';
     setPhase('showing');
     setSequence(nextSequence);
@@ -268,7 +275,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
 
   const handleShapeClick = useCallback(
     (shapeId: number) => {
-      if (phase !== 'input') return;
+      if (phase !== 'input' || inputLockedRef.current) return;
       const expectedId = sequence[playerIndex];
       const shape = SHAPES.find((s) => s.id === shapeId);
       if (shape) {
@@ -279,6 +286,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
         setPlayerIndex(nextPlayerIndex);
         setCombo((c) => c + 1);
         if (nextPlayerIndex === sequence.length) {
+          inputLockedRef.current = true;
           playSuccessSound();
           setScore((prev) => {
             const newScore = prev + level * 20;
@@ -319,6 +327,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
           }, 600);
         }
       } else {
+        inputLockedRef.current = true;
         playSound(
           GAME_CONFIG.WRONG_SOUND_FREQUENCY,
           GAME_CONFIG.WRONG_SOUND_DURATION
