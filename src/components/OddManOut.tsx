@@ -510,7 +510,7 @@ const OddManOut = forwardRef<GameHandle, OddManOutProps>((props, ref) => {
                           try {
                             const parsed = JSON.parse(currentQuestion.metadata);
                             return parsed.logic || 'Think about what makes them different!';
-                          } catch (e) {
+                          } catch {
                             return 'Think about what makes them different!';
                           }
                         })()

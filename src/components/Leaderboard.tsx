@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Trophy, RefreshCw, Clock, Infinity, Zap, Star, Flame } from 'lucide-react';
+import { Trophy, RefreshCw, Clock, Infinity as InfinityIcon, Zap, Star, Flame } from 'lucide-react';
 import { fetchTopAllTime, fetchTopThisWeek, LeaderboardEntry } from '../lib/supabaseHelpers';
 import { EagleEyeBadgeIcon } from './EagleEyeBadge';
 import { WordsmithBadgeIcon } from './WordsmithBadge';
@@ -298,7 +298,7 @@ export default function Leaderboard() {
               border: '1px solid transparent',
             }}
           >
-            <Infinity className="w-4 h-4" />
+            <InfinityIcon className="w-4 h-4" />
             ALL TIME
           </button>
           <button
