@@ -170,7 +170,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
         itemCountRef.current = loadedPuzzle.items.length;
 
         if (loadedPuzzle.items.length > 0) {
-          const shuffled = shuffleArray([...loadedPuzzle.items]);
+          const shuffled = shuffleOutOfOrder(loadedPuzzle.items);
           setItems(shuffled);
         }
 
@@ -212,7 +212,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
         itemCountRef.current = loadedPuzzle.items.length;
 
         if (loadedPuzzle.items.length > 0) {
-          const shuffled = shuffleArray([...loadedPuzzle.items]);
+          const shuffled = shuffleOutOfOrder(loadedPuzzle.items);
           setItems(shuffled);
         }
 
@@ -239,6 +239,15 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  };
+
+  // Start with every item in the wrong place, so an untouched list scores nothing
+  const shuffleOutOfOrder = (array: RankItem[]) => {
+    let shuffled: RankItem[] = shuffleArray(array);
+    for (let tries = 0; tries < 50 && shuffled.some((item, i) => item.correct_position === i + 1); tries++) {
+      shuffled = shuffleArray(array);
     }
     return shuffled;
   };
