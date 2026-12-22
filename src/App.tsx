@@ -13,6 +13,7 @@ import DebugMode from './components/DebugMode';
 import AdminTools from './components/AdminTools';
 import SfxVolumeControl from './components/SfxVolumeControl';
 import PlayerNameEditor from './components/PlayerNameEditor';
+import LegalLinks from './components/LegalLinks';
 import { getPlayerName } from './lib/playerName';
 import { finishGoogleSignIn } from './lib/googleSignIn';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -209,6 +210,7 @@ function ReturningUserScreen({
           >
             Debug Mode
           </button>
+          <LegalLinks />
         </div>
 
         <style>{`

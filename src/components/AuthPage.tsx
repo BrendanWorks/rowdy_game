@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, CircleCheck as CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { startGoogleSignIn } from '../lib/googleSignIn';
+import LegalLinks from './LegalLinks';
 
 interface AuthPageProps {
   onPlayAsGuest?: () => void;
@@ -154,6 +155,7 @@ export default function AuthPage({ onPlayAsGuest, initialError = '' }: AuthPageP
         <p className="mt-6 sm:mt-8 text-red-500/70 text-xs sm:text-sm">
           Sign in to see less of the same crap
         </p>
+        <div className="mt-2"><LegalLinks /></div>
       </div>
     </div>
   );

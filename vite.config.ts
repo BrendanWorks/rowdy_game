@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => ({
   ],
   build: {
     rollupOptions: {
+      // Netlify serves the last two at /privacy and /terms
+      input: ['index.html', 'privacy.html', 'terms.html'],
       output: {
         manualChunks: (id: string) => {
           if (id.includes('react-dom') || id.includes('node_modules/react/')) return 'vendor-react';
