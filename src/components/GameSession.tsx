@@ -744,11 +744,9 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         normalizedScore = scoringSystem.zooma(rawScore, maxScore);
         break;
 
-      case 'snapshot': {
-        const completed = rawScore >= 50;
-        normalizedScore = scoringSystem.snapshot(completed, timeRemaining, currentGame.duration);
+      case 'snapshot':
+        normalizedScore = scoringSystem.snapshot(rawScore, maxScore, timeRemaining, currentGame.duration);
         break;
-      }
 
       case 'snake':
         normalizedScore = scoringSystem.snake(rawScore);
