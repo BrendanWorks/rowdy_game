@@ -63,7 +63,7 @@ export function preloadGameSounds(): void {
 export function preloadTimerSounds(): void {
   audioManager.loadSound(SOUND_KEYS.COUNTDOWN,    "/sounds/global/SoundCountdown.mp3",        1);
   audioManager.loadSound(SOUND_KEYS.HURRY_UP,     "/sounds/global/SoundHurryUp.mp3",          1);
-  audioManager.loadSound(SOUND_KEYS.TIME_UP,      "/sounds/ranky/FailOtimized.mp3",           1);
+  audioManager.loadSound(SOUND_KEYS.TIME_UP,      "/sounds/ranky/fail_optimized.mp3",           1);
   audioManager.loadSound(SOUND_KEYS.HIVE_MYSTERY, "/sounds/hivemind/Hive_Mindmystery_1.mp3",  1);
 }
 
