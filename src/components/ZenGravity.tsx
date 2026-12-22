@@ -63,6 +63,7 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
   const audioCtx = useRef<AudioContext | null>(null);
   const [score, setScore] = useState(0);
   const [isStarted, setIsStarted] = useState(false);
+  const [showTouchHint, setShowTouchHint] = useState(false);
   const [totalSpawned, setTotalSpawned] = useState(0);
   const scoreRef = useRef(0);
   const timeRemainingRef = useRef(timeRemaining);
@@ -76,7 +77,8 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
     },
     canSkipQuestion: false,
     hideTimer: false,
-    pauseTimer: false,
+    // The round's clock waits for the player to tap Start
+    pauseTimer: !isStarted,
   }));
 
   const gameState = useRef({
@@ -140,24 +142,35 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
     audioCtx.current = new (window.AudioContext || (window as any).webkitAudioContext)();
     if (typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
       try {
+        // Start whatever the answer is: without tilt, the player can still
+        // steer by touch or keyboard
         const permission = await (DeviceOrientationEvent as any).requestPermission();
-        if (permission !== 'granted') return;
-      } catch { }
+        if (permission !== 'granted') setShowTouchHint(true);
+      } catch {
+        setShowTouchHint(true);
+      }
     }
     setIsStarted(true);
   };
 
   useEffect(() => {
+    if (!isStarted || !showTouchHint) return;
+    const timer = setTimeout(() => setShowTouchHint(false), 4000);
+    return () => clearTimeout(timer);
+  }, [isStarted, showTouchHint]);
+
+  useEffect(() => {
     if (!isStarted) return;
 
+    const keys = { left: false, right: false };
     const handleOrientation = (e: DeviceOrientationEvent) => {
-      if (e.gamma !== null) {
+      // A held key or touch wins over tilt
+      if (e.gamma !== null && !keys.left && !keys.right) {
         gameState.current.tiltX = Math.max(-3, Math.min(3, e.gamma * 0.045));
       }
     };
     window.addEventListener('deviceorientation', handleOrientation);
 
-    const keys = { left: false, right: false };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
@@ -176,6 +189,33 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
 
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    // Hold the left or right half of the board to steer
+    let steeringPointer: number | null = null;
+    const steer = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      keys.left = e.clientX < rect.left + rect.width / 2;
+      keys.right = !keys.left;
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      steeringPointer = e.pointerId;
+      setShowTouchHint(false);
+      steer(e);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerId === steeringPointer) steer(e);
+    };
+    const onPointerEnd = (e: PointerEvent) => {
+      if (e.pointerId !== steeringPointer) return;
+      steeringPointer = null;
+      keys.left = false;
+      keys.right = false;
+    };
+    canvas.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerEnd);
+
     const ctx = canvas.getContext('2d')!;
     const W = canvas.width;
     const H = canvas.height;
@@ -498,6 +538,10 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
       window.removeEventListener('deviceorientation', handleOrientation);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
       clearInterval(keyTick);
       cancelAnimationFrame(animationFrame);
     };
@@ -520,7 +564,7 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
               </h2>
               <div className="w-16 h-0.5 bg-cyan-400 mx-auto mb-4" style={{ boxShadow: '0 0 8px #00ffff' }} />
               <p className="text-white/50 text-xs font-bold uppercase tracking-widest leading-relaxed">
-                Tilt or ← → keys to steer<br />Sort each marble by color
+                Tilt, hold left or right, or use ← →<br />Sort each marble by color
               </p>
             </div>
 
@@ -596,11 +640,23 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
         </div>
       )}
 
+      {isStarted && showTouchHint && (
+        <div className="absolute inset-x-0 top-1/3 z-10 flex justify-center px-4 pointer-events-none">
+          <p
+            className="px-4 py-3 bg-black/80 border-2 border-cyan-400 rounded-lg text-cyan-300 text-sm font-bold text-center"
+            style={{ boxShadow: '0 0 20px rgba(0,255,255,0.4)' }}
+          >
+            Hold left or right to steer
+          </p>
+        </div>
+      )}
+
       <canvas
         ref={canvasRef}
         width={360}
         height={620}
-        className="w-full h-full max-h-screen object-contain"
+        className="w-full h-full max-h-screen object-contain touch-none select-none"
+        style={{ WebkitTouchCallout: 'none' }}
       />
     </div>
   );

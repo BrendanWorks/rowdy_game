@@ -59,21 +59,20 @@ const getButtonStateStyle = (
     } else {
       className += " bg-black/50 border-cyan-400/20 text-gray-400/60";
     }
+  } else if (revealState && isSelected) {
+    // Show the tap registered while the bars are still filling
+    className = className.replace("duration-500", "duration-100") + " bg-cyan-500/20 border-cyan-400 text-cyan-300";
   } else if (revealState) {
     className += " bg-black/50 border-cyan-400/30 text-white";
   } else {
-    if (isSelected) {
-      className += " bg-cyan-500/20 border-cyan-400 text-cyan-300";
-    } else {
-      className += " bg-black/50 hover:bg-cyan-500/10 text-white border-cyan-400/30 hover:border-cyan-400";
-    }
+    className += " bg-black/50 hover:bg-cyan-500/10 text-white border-cyan-400/30 hover:border-cyan-400";
   }
 
   const glowStyle: React.CSSProperties = barsComplete && isWinner
     ? { boxShadow: '0 0 15px rgba(34, 197, 94, 0.5)' }
     : barsComplete && isSelected && !isWinner
     ? { boxShadow: '0 0 15px rgba(239, 68, 68, 0.5)' }
-    : isSelected && !revealState
+    : isSelected
     ? { boxShadow: '0 0 10px rgba(0, 255, 255, 0.3)' }
     : {};
 
