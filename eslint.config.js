@@ -18,6 +18,8 @@ export default tseslint.config(
       'react-refresh': reactRefresh,
     },
     rules: {
+      // Empty catch blocks are deliberate here: sound and storage may be unavailable
+      'no-empty': ['error', { allowEmptyCatch: true }],
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': [
         'warn',

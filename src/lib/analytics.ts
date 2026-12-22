@@ -51,11 +51,6 @@ export function gaEvent(
   ReactGA.event(action, { ...payload, ...params });
 }
 
-// Track custom events
-export const trackEvent = (category: string, action: string, label?: string, value?: number) => {
-  gaEvent({ category, action, label, value });
-};
-
 // Enhanced game analytics
 export const analytics = {
   // ============================================================================
@@ -66,21 +61,6 @@ export const analytics = {
     gaEvent(
       { category: 'Game', action: 'game_started', label: gameName, value: gameId },
       { game_id: gameId, game_name: gameName }
-    );
-  },
-
-  // ============================================================================
-  // PUZZLE COMPLETION TRACKING
-  // ============================================================================
-
-  puzzleStarted: (gameName: string, roundNumber: number, puzzleNumber: number) => {
-    gaEvent(
-      {
-        category: 'Game',
-        action: 'puzzle_started',
-        label: `${gameName} - R${roundNumber}P${puzzleNumber}`,
-      },
-      { game_name: gameName, round_number: roundNumber, puzzle_number: puzzleNumber }
     );
   },
 
@@ -324,181 +304,12 @@ export const analytics = {
     );
   },
 
-  // ============================================================================
-  // SCORE ANALYTICS
-  // ============================================================================
-
-  scoreThreshold: (gameName: string, threshold: number, actualScore: number) => {
-    gaEvent(
-      {
-        category: 'Score',
-        action: `score_above_${threshold}`,
-        label: gameName,
-        value: actualScore,
-      },
-      { game_name: gameName, score: actualScore }
-    );
-  },
-
-  lowScore: (gameName: string, roundNumber: number, puzzleNumber: number, score: number) => {
-    if (score < 500) { // Less than 50% of max
-      gaEvent(
-        { category: 'Score', action: 'low_score', label: gameName, value: score },
-        { game_name: gameName, round_number: roundNumber, puzzle_number: puzzleNumber }
-      );
-    }
-  },
-
-  // ============================================================================
-  // STREAK TRACKING
-  // ============================================================================
-
-  streakAchieved: (gameName: string, streakLength: number, streakType: 'puzzle' | 'round') => {
-    gaEvent(
-      {
-        category: 'Achievement',
-        action: `${streakType}_streak_${streakLength}`,
-        label: gameName,
-        value: streakLength,
-      },
-      { game_name: gameName, streak_type: streakType, streak_length: streakLength }
-    );
-  },
-
-  // ============================================================================
-  // NAVIGATION EVENTS
-  // ============================================================================
-
-  gameSelected: (gameName: string, gameId: number) => {
-    gaEvent(
-      { category: 'Navigation', action: 'game_selected', label: gameName, value: gameId },
-      { game_name: gameName }
-    );
-  },
-
-  menuReturned: (fromGame?: string, completedGame?: boolean) => {
-    gaEvent(
-      { category: 'Navigation', action: 'menu_returned', label: fromGame || 'unknown' },
-      { from_game: fromGame, completed_game: completedGame }
-    );
-  },
-
-  // ============================================================================
-  // USER EVENTS
-  // ============================================================================
-
-  accountCreated: (provider: string) => {
-    gaEvent({ category: 'User', action: 'account_created', label: provider });
-  },
-
   signedIn: (provider: string) => {
     gaEvent({ category: 'User', action: 'signed_in', label: provider });
   },
 
   signedOut: () => {
     gaEvent({ category: 'User', action: 'signed_out' });
-  },
-
-  // ============================================================================
-  // ERROR TRACKING
-  // ============================================================================
-
-  gameError: (gameName: string, errorMessage: string, context?: string) => {
-    gaEvent(
-      { category: 'Error', action: 'game_error', label: `${gameName}: ${errorMessage}` },
-      { game_name: gameName, error_message: errorMessage, context: context }
-    );
-  },
-
-  // ============================================================================
-  // USABILITY & ENGAGEMENT TRACKING
-  // ============================================================================
-
-  puzzleTimeSpent: (
-    gameName: string,
-    roundNumber: number,
-    puzzleNumber: number,
-    timeSpentSeconds: number
-  ) => {
-    gaEvent(
-      {
-        category: 'Engagement',
-        action: 'puzzle_time_spent',
-        label: `${gameName} - R${roundNumber}P${puzzleNumber}`,
-        value: Math.round(timeSpentSeconds),
-      },
-      {
-        game_name: gameName,
-        round_number: roundNumber,
-        puzzle_number: puzzleNumber,
-        time_spent: timeSpentSeconds,
-      }
-    );
-
-    // Track if puzzle took unusually long (potential confusion/difficulty)
-    if (timeSpentSeconds > 60) {
-      gaEvent(
-        {
-          category: 'Engagement',
-          action: 'puzzle_long_duration',
-          label: gameName,
-          value: Math.round(timeSpentSeconds),
-        },
-        { round_number: roundNumber, puzzle_number: puzzleNumber }
-      );
-    }
-  },
-
-  puzzleRetry: (
-    gameName: string,
-    roundNumber: number,
-    puzzleNumber: number,
-    attemptNumber: number
-  ) => {
-    gaEvent(
-      {
-        category: 'Engagement',
-        action: 'puzzle_retry',
-        label: `${gameName} - R${roundNumber}P${puzzleNumber}`,
-        value: attemptNumber,
-      },
-      {
-        game_name: gameName,
-        round_number: roundNumber,
-        puzzle_number: puzzleNumber,
-        attempt_number: attemptNumber,
-      }
-    );
-  },
-
-  gameInteraction: (
-    gameName: string,
-    interactionType: string,
-    context?: string
-  ) => {
-    gaEvent(
-      {
-        category: 'Interaction',
-        action: interactionType,
-        label: `${gameName}${context ? ` - ${context}` : ''}`,
-      },
-      { game_name: gameName, interaction_type: interactionType, context: context }
-    );
-  },
-
-  difficultyFeedback: (
-    gameName: string,
-    roundNumber: number,
-    perceivedDifficulty: 'easy' | 'medium' | 'hard'
-  ) => {
-    gaEvent(
-      {
-        category: 'Feedback',
-        action: 'difficulty_perception',
-        label: `${gameName} - ${perceivedDifficulty}`,
-      },
-      { game_name: gameName, round_number: roundNumber, difficulty: perceivedDifficulty }
-    );
   },
 
   sessionDuration: (
@@ -531,28 +342,5 @@ export const analytics = {
         value: Math.round(durationSeconds),
       });
     }
-  },
-
-  userProgressMilestone: (
-    milestone: string,
-    value: number
-  ) => {
-    gaEvent(
-      { category: 'Progress', action: 'milestone_reached', label: milestone, value: value },
-      { milestone: milestone }
-    );
-  },
-
-  // ============================================================================
-  // PERFORMANCE TRACKING
-  // ============================================================================
-
-  performanceMetric: (metricName: string, value: number, context?: string) => {
-    gaEvent({
-      category: 'Performance',
-      action: metricName,
-      label: context || 'general',
-      value: Math.round(value),
-    });
   },
 };

@@ -10,7 +10,6 @@ import AuthPage from './components/AuthPage';
 import GameSession from './components/GameSession';
 import LandingPage from './components/LandingPage';
 import DebugMode from './components/DebugMode';
-import AdminTools from './components/AdminTools';
 import SfxVolumeControl from './components/SfxVolumeControl';
 import PlayerNameEditor from './components/PlayerNameEditor';
 import { getPlayerName } from './lib/playerName';
@@ -235,7 +234,6 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [debugMode, setDebugMode] = useState(false);
-  const [showAdmin, setShowAdmin] = useState(false);
   const [showAuthPage, setShowAuthPage] = useState(false);
   const [signInError, setSignInError] = useState('');
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
@@ -416,20 +414,6 @@ export default function App() {
           <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-red-500 mb-4 mx-auto" style={{ boxShadow: '0 0 15px rgba(239, 68, 68, 0.5)' }}></div>
           <p className="text-red-400 text-base" style={{ textShadow: '0 0 10px rgba(239, 68, 68, 0.6)' }}>Loading Rowdy...</p>
         </div>
-      </div>
-    );
-  }
-
-  if (showAdmin) {
-    return (
-      <div>
-        <button
-          onClick={() => setShowAdmin(false)}
-          className="fixed top-4 left-4 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg z-50"
-        >
-          ← Back
-        </button>
-        <AdminTools />
       </div>
     );
   }

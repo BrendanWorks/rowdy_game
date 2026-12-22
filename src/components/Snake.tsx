@@ -208,12 +208,13 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
     createParticleBurst(head.x, head.y, config.color);
 
     switch (type) {
-      case 'gold':
+      case 'gold': {
         const multiplier = Math.min(4, 1 + Math.floor((comboRef.current - 1) / 5)) || 1;
         scoreRef.current += Math.floor(50 * multiplier);
         setDisplayScore(scoreRef.current);
         if (onScoreUpdate) onScoreUpdate(scoreRef.current, 200);
         break;
+      }
 
       case 'ice':
         slowedUntilRef.current = Date.now() + SLOW_DURATION;
@@ -227,10 +228,11 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
         setActiveEffects(prev => ({ ...prev, ghost: true }));
         break;
 
-      case 'shrink':
+      case 'shrink': {
         const newLen = Math.max(1, Math.floor(snakeRef.current.length / 2));
         snakeRef.current = snakeRef.current.slice(0, newLen);
         break;
+      }
 
       case 'rewind':
         rewindUsesRef.current = Math.min(3, rewindUsesRef.current + 2);

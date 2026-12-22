@@ -285,7 +285,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
     e.preventDefault();
   };
 
-  const handleTouchMove = (e: React.TouchEvent, _index: number) => {
+  const handleTouchMove = (e: React.TouchEvent) => {
     if (gameState !== 'playing' || dragState.draggedItemIndex === null) return;
     
     const touch = e.touches[0];
@@ -543,7 +543,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
                   WebkitUserSelect: 'none'
                 } as React.CSSProperties}
                 onTouchStart={(e) => handleTouchStart(e, index)}
-                onTouchMove={(e) => handleTouchMove(e, index)}
+                onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
                 ref={(el) => {
                   if (el && index === 0) {

@@ -727,13 +727,14 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         normalizedScore = scoringSystem.shapeSequence(rawScore);
         break;
 
-      case 'split-decision':
+      case 'split-decision': {
         // Use correctCount if available (from getGameScore), otherwise calculate from points
         const splitCorrectCount = (currentGameScore as any)?.correctCount ?? Math.round(rawScore / SPLIT_DECISION_POINTS_PER_ITEM);
         const splitTotalItems = (currentGameScore as any)?.totalItems ?? 7;
         const splitWrongCount = splitTotalItems - splitCorrectCount;
         normalizedScore = scoringSystem.splitDecision(splitCorrectCount, splitWrongCount);
         break;
+      }
 
       case 'word-rescue':
         normalizedScore = scoringSystem.pop(rawScore);
@@ -743,10 +744,11 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         normalizedScore = scoringSystem.zooma(rawScore, maxScore);
         break;
 
-      case 'snapshot':
+      case 'snapshot': {
         const completed = rawScore >= 50;
         normalizedScore = scoringSystem.snapshot(completed, timeRemaining, currentGame.duration);
         break;
+      }
 
       case 'snake':
         normalizedScore = scoringSystem.snake(rawScore);

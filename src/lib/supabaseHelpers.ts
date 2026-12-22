@@ -57,7 +57,7 @@ interface RoundResult {
   grade: string;
 }
 
-export async function createUserProfile(userId: string, email: string): Promise<{ success: boolean; error?: string }> {
+async function createUserProfile(userId: string, email: string): Promise<{ success: boolean; error?: string }> {
   try {
     const { data: existing } = await supabase
       .from('user_profiles')
@@ -196,7 +196,7 @@ export interface LeaderboardEntry {
   badge_arcade_king?: boolean;
 }
 
-export async function fetchMostRoundsUserId(): Promise<string | null> {
+async function fetchMostRoundsUserId(): Promise<string | null> {
   try {
     const { data, error } = await supabase.rpc('get_most_rounds_user_id');
     if (error) throw error;
@@ -206,7 +206,7 @@ export async function fetchMostRoundsUserId(): Promise<string | null> {
   }
 }
 
-export async function fetchPerfectScoreUserId(): Promise<string | null> {
+async function fetchPerfectScoreUserId(): Promise<string | null> {
   try {
     const { data, error } = await supabase.rpc('get_perfect_score_user_id');
     if (error) throw error;
@@ -216,7 +216,7 @@ export async function fetchPerfectScoreUserId(): Promise<string | null> {
   }
 }
 
-export async function fetchSpeedDemonUserId(): Promise<string | null> {
+async function fetchSpeedDemonUserId(): Promise<string | null> {
   try {
     const { data, error } = await supabase.rpc('get_speed_demon_user_id');
     if (error) throw error;

@@ -105,7 +105,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
           return true;
         }
       }
-    } catch (error) {
+    } catch {
     }
 
     return fallbackWords.has(cleanWord);
@@ -569,7 +569,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
       const response = await fetch(`https://www.purgomalum.com/service/containsprofanity?text=${word}`);
       const isProfanity = await response.text();
       return isProfanity === 'true';
-    } catch (error) {
+    } catch {
       return false;
     }
   };

@@ -73,7 +73,3 @@ export function incrementRetryCount(id: string): void {
 export function getRetryableItems(): QueuedSubmission[] {
   return getQueue().filter(s => s.retryCount < MAX_RETRIES);
 }
-
-export function clearQueue(): void {
-  localStorage.removeItem(QUEUE_KEY);
-}

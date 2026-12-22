@@ -1,7 +1,4 @@
-/**
- * Unified Scoring System for Game Box
- * Copy this entire file into your lib/ folder as: lib/scoringSystem.ts
- */
+/** Turns each game's raw score into a 0-100 score, with bonuses and grades. */
 
 export interface GameScore {
   gameId: string;
@@ -16,7 +13,7 @@ export interface GameScore {
   isBonusApplied?: boolean;
 }
 
-export interface SessionScore {
+interface SessionScore {
   totalScore: number;
   maxPossible: number;
   percentage: number;
@@ -296,32 +293,6 @@ export const scoringSystem = {
     };
   },
 
-  // Gravity Maze: 5000 points = 100 (level progression + time bonuses) - NO TIME BONUS
-  gravityMaze: (score: number, level: number): GameScore => {
-    const normalized = Math.min(100, (score / 5000) * 100);
-    return {
-      gameId: 'gravity-maze',
-      gameName: 'Gravity Maze',
-      rawScore: score,
-      normalizedScore: normalized,
-      grade: getGrade(normalized),
-      breakdown: `${score} points (Level ${level})`
-    };
-  },
-
-  // Slope Rider: Soft cap at 100, ~50 at 300, ~75 at 600 - NO TIME BONUS
-  slopeRider: (rawScore: number): GameScore => {
-    const normalized = Math.atan(rawScore / 300) * (2 / Math.PI) * 100;
-    return {
-      gameId: 'slope-rider',
-      gameName: 'Slope Rider',
-      rawScore: rawScore,
-      normalizedScore: Math.round(normalized),
-      grade: getGrade(Math.round(normalized)),
-      breakdown: `Distance and coins: ${rawScore}`
-    };
-  },
-
   // Superlative: rawScore/maxScore direct percentage
   superlative: (rawScore: number, maxScore: number): GameScore => {
     const normalized = maxScore > 0 ? Math.min(100, (rawScore / maxScore) * 100) : 0;
@@ -391,7 +362,7 @@ export const getSessionGrade = (percentage: number): string => {
   return getGrade(percentage);
 };
 
-export const calculateTimeBonus = (
+const calculateTimeBonus = (
   normalizedScore: number,
   timeRemaining: number,
   totalDuration: number
