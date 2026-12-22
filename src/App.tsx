@@ -220,6 +220,7 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [showAuthPage, setShowAuthPage] = useState(false);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
+  const [sessionKey, setSessionKey] = useState(0);
   const [autoStartAfterLogin, setAutoStartAfterLogin] = useState(false);
   const userStats = useUserStats(session?.user?.id);
   const audioReadyRef = useRef(false);
@@ -418,7 +419,12 @@ export default function App() {
     return (
       <ErrorBoundary onReset={() => setSelectedPlaylistId(null)} context={{ playlist_id: selectedPlaylistId, user_id: session?.user?.id ?? null }}>
         <GameSession
+          key={sessionKey}
           playlistId={selectedPlaylistId}
+          onPlayLevel={(id) => {
+            setSelectedPlaylistId(id);
+            setSessionKey(k => k + 1);
+          }}
           onExit={() => {
             setSelectedPlaylistId(null);
             if (session) {

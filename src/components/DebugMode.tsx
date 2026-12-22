@@ -152,6 +152,7 @@ export default function DebugMode({ onExit }: DebugModeProps) {
   const [view, setView] = useState<'menu' | 'game' | 'playlist' | 'celebration'>('menu');
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
+  const [sessionKey, setSessionKey] = useState(0);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [loading, setLoading] = useState(false);
   const [slotPuzzleIds, setSlotPuzzleIds] = useState<number[] | null>(null);
@@ -264,7 +265,12 @@ export default function DebugMode({ onExit }: DebugModeProps) {
   if (view === 'playlist' && selectedPlaylistId) {
     return (
       <GameSession
+        key={sessionKey}
         playlistId={selectedPlaylistId}
+        onPlayLevel={(id) => {
+          setSelectedPlaylistId(id);
+          setSessionKey(k => k + 1);
+        }}
         onExit={() => {
           setView('menu');
           setSelectedPlaylistId(null);
