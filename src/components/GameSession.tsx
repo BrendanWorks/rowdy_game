@@ -18,9 +18,11 @@ import {
 } from '../lib/supabaseHelpers';
 import { addToQueue } from '../utils/submissionQueue';
 import { anonymousSessionManager } from '../lib/anonymousSession';
+import { getLevelScores, saveLevelScore } from '../lib/levelScores';
 import GameWrapper from './GameWrapper';
 import RoundResults from './RoundResults';
 import CelebrationScreen from './CelebrationScreen';
+import FinaleScreen from './FinaleScreen';
 
 // Each game's code is a separate file whose name changes with every deploy,
 // and the old files disappear. Remembering how to load each one lets a level
@@ -65,6 +67,8 @@ import { analytics, gaEvent } from '../lib/analytics';
 import { logClientError } from '../lib/errorLogger';
 import { audioManager } from '../lib/audioManager';
 import { SfxLevel, getSavedSfxLevel, applySfxLevel, advanceSfxLevel } from './SfxVolumeControl';
+
+const LEVEL_IDS = anonymousSessionManager.getPlaylistSequence();
 
 const SPLIT_DECISION_POINTS_PER_ITEM = Math.round(1000 / 7);
 
@@ -189,11 +193,13 @@ interface GameSessionProps {
   onExit: () => void;
   totalRounds?: number;
   playlistId?: number;
+  /** Start a level over in a fresh session (used by the finale's Play again) */
+  onPlayLevel: (playlistId: number) => void;
   onRoundComplete?: () => void;
   debugMode?: boolean;
 }
 
-export default function GameSession({ onExit, totalRounds = 5, playlistId, onRoundComplete, debugMode = false }: GameSessionProps) {
+export default function GameSession({ onExit, totalRounds = 5, playlistId, onPlayLevel, onRoundComplete, debugMode = false }: GameSessionProps) {
   const [user, setUser] = useState<any>(null);
   const [currentRound, setCurrentRound] = useState(1);
   const [gameState, setGameState] = useState<'intro' | 'playing' | 'results' | 'complete'>('intro');
@@ -226,6 +232,9 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
   const [showLevelIntro, setShowLevelIntro] = useState(false);
   const [levelNumber, setLevelNumber] = useState<number | null>(null);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [showFinale, setShowFinale] = useState(false);
+  // playlistId can move on to the next level while this level's results are still showing
+  const completedPlaylistIdRef = useRef<number | null>(null);
   const [introExiting] = useState(false);
 
   const debugSkipRef = useRef<{ gameState: string; skip: () => void } | null>(null);
@@ -496,6 +505,17 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
       return () => clearTimeout(timer);
     }
   }, [gameState]);
+
+  // Keep this level's best score on the device for the finale
+  useEffect(() => {
+    if (gameState !== 'complete') {
+      completedPlaylistIdRef.current = null;
+      return;
+    }
+    if (completedPlaylistIdRef.current !== null || !playlistId || roundScores.length < totalRounds) return;
+    completedPlaylistIdRef.current = playlistId;
+    saveLevelScore(playlistId, calculateSessionScore(roundScores.map(r => r.normalizedScore)).totalScore);
+  }, [gameState, playlistId, roundScores, totalRounds]);
 
   // Save complete session when finished
   useEffect(() => {
@@ -1229,7 +1249,11 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
       if (playlistId) {
         anonymousSessionManager.advanceToNextPlaylist();
       }
-      setShowLeaderboard(true);
+      if (completedPlaylistIdRef.current === LEVEL_IDS[LEVEL_IDS.length - 1]) {
+        setShowFinale(true);
+      } else {
+        setShowLeaderboard(true);
+      }
     };
 
     const handleLeaderboardContinue = () => {
@@ -1245,6 +1269,17 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
           playlistId={playlistId ?? null}
           playerScore={Math.round(sessionTotal.totalScore)}
           onContinue={handleLeaderboardContinue}
+        />
+      );
+    }
+
+    if (showFinale) {
+      return (
+        <FinaleScreen
+          levelIds={LEVEL_IDS}
+          scores={getLevelScores()}
+          onPlayAgain={() => onPlayLevel(LEVEL_IDS[0])}
+          onShowLeaderboard={() => setShowLeaderboard(true)}
         />
       );
     }
