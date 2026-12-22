@@ -12,6 +12,8 @@ import LandingPage from './components/LandingPage';
 import DebugMode from './components/DebugMode';
 import AdminTools from './components/AdminTools';
 import SfxVolumeControl from './components/SfxVolumeControl';
+import PlayerNameEditor from './components/PlayerNameEditor';
+import { getPlayerName } from './lib/playerName';
 import ErrorBoundary from './components/ErrorBoundary';
 import { useUserStats } from './hooks/useUserStats';
 
@@ -52,7 +54,17 @@ function ReturningUserScreen({
   const [pulseActive, setPulseActive] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rafRef = useRef<number>(0);
-  const username = session.user?.email?.split('@')[0] || 'Player';
+  const userId = session.user.id;
+  // undefined until loaded, null when they haven't picked a name
+  const [playerName, setPlayerName] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPlayerName(userId)
+      .then(name => { if (!cancelled) setPlayerName(name); })
+      .catch(() => { /* the welcome still works without a name */ });
+    return () => { cancelled = true; };
+  }, [userId]);
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -133,8 +145,13 @@ function ReturningUserScreen({
               transform: contentVisible ? 'translateY(0)' : 'translateY(8px)',
               transition: 'opacity 500ms ease 100ms, transform 500ms ease 100ms',
             }}>
-              Welcome back, <span style={{ color: '#ef4444', textShadow: '0 0 12px rgba(239,68,68,0.6)' }}>{username}</span>
+              Welcome back{playerName && <>, <span style={{ color: '#ef4444', textShadow: '0 0 12px rgba(239,68,68,0.6)' }}>{playerName}</span></>}
             </p>
+            {playerName !== undefined && (
+              <div className="mt-2">
+                <PlayerNameEditor userId={userId} name={playerName} onSaved={setPlayerName} />
+              </div>
+            )}
           </div>
 
           <div className="w-full space-y-3 mb-4 sm:mb-8" style={{

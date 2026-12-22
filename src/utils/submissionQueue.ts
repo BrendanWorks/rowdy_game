@@ -23,7 +23,6 @@ export interface QueuedSubmission {
     grade: string;
   }>;
   roundCount: number;
-  displayName: string;
   timestamp: number;
   retryCount: number;
 }
