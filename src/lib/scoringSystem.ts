@@ -461,7 +461,8 @@ export const applyTimeBonus = (
   totalDuration: number
 ): GameScore => {
   const timeBonus = calculateTimeBonus(gameScore.normalizedScore, timeRemaining, totalDuration);
-  const totalWithBonus = gameScore.normalizedScore + timeBonus;
+  // Add to any bonus already applied, so the perfect bonus isn't lost
+  const totalWithBonus = (gameScore.totalWithBonus || gameScore.normalizedScore) + timeBonus;
 
   return {
     ...gameScore,

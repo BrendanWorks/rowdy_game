@@ -184,7 +184,7 @@ export default function RoundResults({
               {hasPerfectScoreBonus ? 'Perfect!' : getGradeLabel(gameScore.normalizedScore)}
             </div>
             <div className="text-lg sm:text-xl text-white/70 font-semibold tabular-nums">
-              {Math.round(gameScore.normalizedScore + (hasTimeBonus ? animatedBonus : 0))}/100
+              {Math.round(gameScore.normalizedScore + animatedBonus + animatedPerfectBonus)} points
             </div>
           </div>
 
