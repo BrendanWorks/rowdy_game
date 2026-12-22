@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Mail, CircleCheck as CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { startGoogleSignIn } from '../lib/googleSignIn';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -21,13 +22,7 @@ export default function AuthModal({ isOpen, onClose, onContinueAsGuest }: AuthMo
     try {
       setError('');
       setLoading(true);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin
-        }
-      });
-      if (error) throw error;
+      await startGoogleSignIn();
     } catch (error: any) {
       setError(error.message);
       setLoading(false);

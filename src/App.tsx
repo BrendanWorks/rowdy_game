@@ -14,6 +14,7 @@ import AdminTools from './components/AdminTools';
 import SfxVolumeControl from './components/SfxVolumeControl';
 import PlayerNameEditor from './components/PlayerNameEditor';
 import { getPlayerName } from './lib/playerName';
+import { finishGoogleSignIn } from './lib/googleSignIn';
 import ErrorBoundary from './components/ErrorBoundary';
 import { useUserStats } from './hooks/useUserStats';
 
@@ -236,6 +237,7 @@ export default function App() {
   const [debugMode, setDebugMode] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [showAuthPage, setShowAuthPage] = useState(false);
+  const [signInError, setSignInError] = useState('');
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
   const [sessionKey, setSessionKey] = useState(0);
   const [autoStartAfterLogin, setAutoStartAfterLogin] = useState(false);
@@ -281,6 +283,9 @@ export default function App() {
   }, [selectedPlaylistId]);
 
   useEffect(() => {
+    // Keep the loading screen up while a sign-in finishes
+    const googleSignIn = finishGoogleSignIn();
+
     supabase.auth.getSession().then(async ({ data: { session }, error }) => {
       if (error) {
         if (error.message.includes('refresh_token_not_found')) {
@@ -292,7 +297,7 @@ export default function App() {
       }
 
       setSession(session);
-      setLoading(false);
+      if (!googleSignIn) setLoading(false);
 
       if (session?.user) {
         analytics.signedIn('email');
@@ -316,6 +321,14 @@ export default function App() {
         setAutoStartAfterLogin(false);
       }
 
+      if (!googleSignIn) setLoading(false);
+    });
+
+    googleSignIn?.then(result => {
+      if (result !== 'signed-in') {
+        setSignInError(result === 'failed' ? "Google sign-in didn't work. Try again, or use an email link." : '');
+        setShowAuthPage(true);
+      }
       setLoading(false);
     });
 
@@ -459,12 +472,12 @@ export default function App() {
   if (showAuthPage && !session) {
     return (
       <>
-        <AuthPage onPlayAsGuest={() => {
+        <AuthPage initialError={signInError} onPlayAsGuest={() => {
           setShowAuthPage(false);
           handlePlayNow();
         }} />
         <button
-          onClick={() => setShowAuthPage(false)}
+          onClick={() => { setSignInError(''); setShowAuthPage(false); }}
           className="fixed top-4 left-4 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg z-50"
         >
           ← Back

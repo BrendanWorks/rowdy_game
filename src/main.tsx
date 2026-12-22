@@ -1,3 +1,5 @@
+// First, so a sign-in token is out of the address bar before anything else runs
+import './lib/googleSignIn';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
