@@ -52,7 +52,7 @@ import { scoringSystem, calculateSessionScore, getSessionGrade, GameScore, apply
 import { analytics, gaEvent } from '../lib/analytics';
 import { logClientError } from '../lib/errorLogger';
 import { audioManager } from '../lib/audioManager';
-import { getSavedSfxLevel, applySfxLevel } from './SfxVolumeControl';
+import { SfxLevel, getSavedSfxLevel, applySfxLevel, advanceSfxLevel } from './SfxVolumeControl';
 
 const SPLIT_DECISION_POINTS_PER_ITEM = Math.round(1000 / 7);
 
@@ -191,7 +191,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
   const [currentRankingPuzzleId, setCurrentRankingPuzzleId] = useState<number | null>(null);
   const [currentSuperlativePuzzleId, setCurrentSuperlativePuzzleId] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState(() => getSavedSfxLevel() !== 'off');
+  const [soundLevel, setSoundLevel] = useState<SfxLevel>(() => getSavedSfxLevel());
   const [showLevelIntro, setShowLevelIntro] = useState(false);
   const [levelNumber, setLevelNumber] = useState<number | null>(null);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
@@ -1263,14 +1263,10 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
   if (gameState === 'playing' && currentGame) {
     const GameComponent = currentGame.component;
 
-    const handleSoundToggle = (enabled: boolean) => {
-      setSoundEnabled(enabled);
-      const savedLevel = getSavedSfxLevel();
-      if (enabled) {
-        applySfxLevel(savedLevel === 'off' ? 'full' : savedLevel);
-      } else {
-        applySfxLevel('off');
-      }
+    const handleSoundCycle = () => {
+      const next = advanceSfxLevel(soundLevel);
+      setSoundLevel(next);
+      applySfxLevel(next);
     };
 
     return (
@@ -1282,8 +1278,8 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onRou
           currentRound={currentRound}
           totalRounds={totalRounds}
           onQuit={handleQuitAndSave}
-          soundEnabled={soundEnabled}
-          onSoundToggle={handleSoundToggle}
+          soundLevel={soundLevel}
+          onSoundCycle={handleSoundCycle}
         />
 
         {/* Game Content */}

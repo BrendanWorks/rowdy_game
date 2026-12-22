@@ -1,10 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  Volume2, VolumeX, MoveVertical as MoreVertical, SkipForward,
+  Volume2, Volume1, VolumeX, MoreVertical, SkipForward,
   Search, Camera, Triangle, Users, Check, ArrowUpDown, Shuffle,
   CircleX, Layers, BookOpen, Gamepad2, Zap, ThumbsUp, Brain,
   Target, Grid3x3, Eye,
 } from 'lucide-react';
+import { SfxLevel, getSfxLabel } from './SfxVolumeControl';
 
 const GAME_ICONS: Record<string, React.ReactNode> = {
   'odd-man-out':     <CircleX className="w-full h-full" />,
@@ -39,8 +40,8 @@ interface GameplayHeaderProps {
   currentRound: number;
   totalRounds: number;
   onQuit: () => void;
-  soundEnabled: boolean;
-  onSoundToggle: (enabled: boolean) => void;
+  soundLevel: SfxLevel;
+  onSoundCycle: () => void;
   debugMode?: boolean;
   onSkipRound?: () => void;
 }
@@ -74,26 +75,14 @@ export default function GameplayHeader({
   currentRound,
   totalRounds,
   onQuit,
-  soundEnabled,
-  onSoundToggle,
+  soundLevel,
+  onSoundCycle,
   debugMode,
   onSkipRound,
 }: GameplayHeaderProps) {
   const [showMenu, setShowMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const SoundIcon = soundLevel === 'off' ? VolumeX : soundLevel === 'low' ? Volume1 : Volume2;
   const isLandscapeSmall = useIsLandscapeSmallPhone();
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setShowMenu(false);
-      }
-    };
-    if (showMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showMenu]);
 
   const progressPct = Math.round(((currentRound - 1) / totalRounds) * 100);
 
@@ -122,7 +111,11 @@ export default function GameplayHeader({
         >
           {score.toLocaleString()}
         </span>
-        <div className="relative" ref={menuRef}>
+        <div className="relative">
+          {showMenu && (
+            // Covers the game so the tap that closes the menu can't also answer
+            <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setShowMenu(false)} />
+          )}
           <button
             onClick={() => setShowMenu(v => !v)}
             className="flex items-center justify-center w-5 h-5 rounded border border-cyan-400/50 text-cyan-400 transition-all active:scale-90 touch-manipulation"
@@ -136,15 +129,11 @@ export default function GameplayHeader({
               style={{ boxShadow: '0 0 20px rgba(0,255,255,0.3)' }}
             >
               <button
-                onClick={() => onSoundToggle(!soundEnabled)}
+                onClick={onSoundCycle}
                 className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-cyan-300 hover:bg-cyan-500/10 transition-colors whitespace-nowrap"
               >
-                {soundEnabled ? (
-                  <Volume2 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-                ) : (
-                  <VolumeX className="w-3.5 h-3.5 text-cyan-400/50 flex-shrink-0" />
-                )}
-                Sound: {soundEnabled ? 'On' : 'Off'}
+                <SoundIcon className={`w-3.5 h-3.5 flex-shrink-0 ${soundLevel === 'off' ? 'text-cyan-400/50' : 'text-cyan-400'}`} />
+                {getSfxLabel(soundLevel)}
               </button>
               {debugMode && (
                 <button
@@ -241,7 +230,11 @@ export default function GameplayHeader({
           </div>
 
           {/* Menu */}
-          <div className="relative" ref={menuRef}>
+          <div className="relative">
+            {showMenu && (
+              // Covers the game so the tap that closes the menu can't also answer
+              <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setShowMenu(false)} />
+            )}
             <button
               onClick={() => setShowMenu(v => !v)}
               className="flex items-center justify-center w-8 h-8 rounded border-2 border-cyan-400/60 hover:border-cyan-400 text-cyan-400 transition-all active:scale-90 touch-manipulation"
@@ -257,15 +250,11 @@ export default function GameplayHeader({
                 style={{ boxShadow: '0 0 20px rgba(0, 255, 255, 0.3)' }}
               >
                 <button
-                  onClick={() => onSoundToggle(!soundEnabled)}
+                  onClick={onSoundCycle}
                   className="w-full flex items-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium text-cyan-300 hover:bg-cyan-500/10 transition-colors whitespace-nowrap"
                 >
-                  {soundEnabled ? (
-                    <Volume2 className="w-4 h-4 text-cyan-400 flex-shrink-0" />
-                  ) : (
-                    <VolumeX className="w-4 h-4 text-cyan-400/50 flex-shrink-0" />
-                  )}
-                  Sound: {soundEnabled ? 'On' : 'Off'}
+                  <SoundIcon className={`w-4 h-4 flex-shrink-0 ${soundLevel === 'off' ? 'text-cyan-400/50' : 'text-cyan-400'}`} />
+                  {getSfxLabel(soundLevel)}
                 </button>
 
                 {debugMode && (

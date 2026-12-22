@@ -4,7 +4,7 @@ import { audioManager } from '../lib/audioManager';
 
 const STORAGE_KEY = 'rowdy_sfx_level';
 
-type SfxLevel = 'full' | 'low' | 'off';
+export type SfxLevel = 'full' | 'low' | 'off';
 
 const LEVELS: SfxLevel[] = ['full', 'low', 'off'];
 
@@ -20,6 +20,17 @@ export function getSavedSfxLevel(): SfxLevel {
   return 'full';
 }
 
+export function getSfxLabel(level: SfxLevel): string {
+  return LEVEL_CONFIG[level].label;
+}
+
+/** Full -> Low -> Off -> Full. Saves the new level so every screen agrees on it. */
+export function advanceSfxLevel(level: SfxLevel): SfxLevel {
+  const next = LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length];
+  try { localStorage.setItem(STORAGE_KEY, next); } catch { /* storage unavailable */ }
+  return next;
+}
+
 export function applySfxLevel(level: SfxLevel): void {
   const cfg = LEVEL_CONFIG[level];
   audioManager.setVolume(cfg.music, cfg.sfx);
@@ -33,13 +44,7 @@ export default function SfxVolumeControl() {
     applySfxLevel(level);
   }, [level]);
 
-  const cycle = () => {
-    setLevel(prev => {
-      const next = LEVELS[(LEVELS.indexOf(prev) + 1) % LEVELS.length];
-      localStorage.setItem(STORAGE_KEY, next);
-      return next;
-    });
-  };
+  const cycle = () => setLevel(advanceSfxLevel(level));
 
   const Icon = level === 'off' ? VolumeX : level === 'low' ? Volume1 : Volume2;
   const isOff = level === 'off';

@@ -49,6 +49,7 @@ export default function RoundResults({
   const [showContent, setShowContent] = useState(false);
   const [showSpeedBonus, setShowSpeedBonus] = useState(false);
   const [showPerfectBonus, setShowPerfectBonus] = useState(false);
+  const [bonusesDone, setBonusesDone] = useState(false);
   const [showButton, setShowButton] = useState(false);
   const showContentTimerRef = useRef<number | null>(null);
   const showSpeedBonusTimerRef = useRef<number | null>(null);
@@ -60,6 +61,8 @@ export default function RoundResults({
   const timeBonus = gameScore.timeBonus || 0;
   const hasPerfectScoreBonus = !!gameScore.perfectScoreBonus && gameScore.perfectScoreBonus > 0;
   const perfectBonus = gameScore.perfectScoreBonus || 0;
+
+  const showBonusArea = (hasTimeBonus || hasPerfectScoreBonus) && !bonusesDone;
 
   const animatedBonus = useCountUp(hasTimeBonus ? timeBonus : 0, 900, showSpeedBonus);
   const animatedPerfectBonus = useCountUp(hasPerfectScoreBonus ? perfectBonus : 0, 1200, showPerfectBonus);
@@ -104,6 +107,7 @@ export default function RoundResults({
       hideBonusesTimerRef.current = window.setTimeout(() => {
         setShowSpeedBonus(false);
         setShowPerfectBonus(false);
+        setBonusesDone(true);
       }, bonusDisplayDuration);
 
       showButtonTimerRef.current = window.setTimeout(() => {
@@ -150,7 +154,7 @@ export default function RoundResults({
         </div>
 
         <div className="bg-black backdrop-blur rounded-xl p-4 sm:p-6 mb-3 border-2 border-cyan-400/40" style={{ boxShadow: '0 0 25px rgba(0, 255, 255, 0.3)' }}>
-          <div className="text-center mb-4 pb-4 border-b border-cyan-400/30">
+          <div className={`text-center ${showBonusArea ? 'mb-4 pb-4 border-b border-cyan-400/30' : ''}`}>
             <div
               className={`flex items-center justify-center gap-1 sm:gap-2 mb-3 ${showContent ? 'animate-pop-in' : 'opacity-0'}`}
             >
@@ -185,8 +189,8 @@ export default function RoundResults({
           </div>
 
           {/* Space is reserved only while a bonus is showing, or is still to
-              come, so a round with no bonuses does not carry an empty band. */}
-          <div style={{ minHeight: (showSpeedBonus || showPerfectBonus) ? '140px' : (hasTimeBonus || hasPerfectScoreBonus) ? '60px' : '0px', transition: 'min-height 0.3s ease-out' }}>
+              come, so the card never carries an empty band. */}
+          <div style={{ minHeight: (showSpeedBonus || showPerfectBonus) ? '140px' : showBonusArea ? '60px' : '0px', transition: 'min-height 0.3s ease-out' }}>
             {showSpeedBonus && (
               <div className="mb-4 pb-4 border-b border-cyan-400/30">
                 <div className="text-center animate-slide-up">
