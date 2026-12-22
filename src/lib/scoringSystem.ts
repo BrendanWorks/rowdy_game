@@ -226,31 +226,23 @@ export const scoringSystem = {
     };
   },
 
-  // SnapShot: 40 base + 60 speed bonus
-  snapshot: (completed: boolean, timeRemaining: number, totalTime: number = 60): GameScore => {
-    let normalized = 0;
-    let breakdown = '';
-
-    if (completed) {
-      // 40 base points for completion + up to 60 for speed
-      const basePoints = 40;
-      const speedBonus = (timeRemaining / totalTime) * 60;
-      normalized = basePoints + speedBonus;
-      breakdown = `Completed with ${Math.round(timeRemaining)}s remaining`;
-    } else {
-      // Partial credit for progress (up to 40 points max)
-      const timeUsed = totalTime - timeRemaining;
-      normalized = Math.min(40, (timeUsed / totalTime) * 40);
-      breakdown = `Incomplete after ${Math.round(timeUsed)}s`;
-    }
+  // SnapShot: finishing earns 40 plus up to 60 for speed; an unfinished puzzle
+  // earns a share of the 40 for each piece placed
+  snapshot: (rawScore: number, maxScore: number, timeRemaining: number, totalTime: number = 60): GameScore => {
+    const placed = maxScore > 0 ? Math.min(1, rawScore / maxScore) : 0;
+    const completed = placed === 1;
+    const speedBonus = completed ? (timeRemaining / totalTime) * 60 : 0;
+    const normalized = Math.min(100, placed * 40 + speedBonus);
 
     return {
       gameId: 'snapshot',
       gameName: 'SnapShot',
-      rawScore: completed ? 100 : 0,
-      normalizedScore: Math.min(100, normalized),
-      grade: getGrade(Math.min(100, normalized)),
-      breakdown
+      rawScore: Math.round(placed * 100),
+      normalizedScore: normalized,
+      grade: getGrade(normalized),
+      breakdown: completed
+        ? `Completed with ${Math.round(timeRemaining)}s remaining`
+        : `${Math.round(placed * 100)}% of pieces placed`
     };
   },
 
