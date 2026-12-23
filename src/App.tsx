@@ -12,6 +12,7 @@ import LandingPage from './components/LandingPage';
 import DebugMode from './components/DebugMode';
 import SfxVolumeControl from './components/SfxVolumeControl';
 import PlayerNameEditor from './components/PlayerNameEditor';
+import LegalLinks from './components/LegalLinks';
 import { getPlayerName } from './lib/playerName';
 import { finishGoogleSignIn } from './lib/googleSignIn';
 import { savePendingScore } from './lib/pendingScore';
@@ -209,6 +210,7 @@ function ReturningUserScreen({
           >
             Debug Mode
           </button>
+          <LegalLinks />
         </div>
 
         <style>{`

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Play, LogIn } from 'lucide-react';
 import SfxVolumeControl from './SfxVolumeControl';
+import LegalLinks from './LegalLinks';
 
 interface LandingPageProps {
   onPlayNow: () => void;
@@ -224,6 +225,7 @@ export default function LandingPage({ onPlayNow, onSignIn, onDebugMode }: Landin
         >
           Debug Mode
         </button>
+        <LegalLinks />
       </div>
 
       <style>{`
