@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { GameHandle } from '../lib/gameTypes';
 import { playHiveMystery, stopTimerCountdown, stopHurryUp } from '../lib/sounds';
+import { setTimeout, clearTimeout } from '../lib/gameClock';
 
 interface Choice {
   text: string;

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from "react";
 import { GameHandle } from "../lib/gameTypes";
+import { setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, gameNow } from '../lib/gameClock';
 
 interface GameProps {
   puzzleIds?: number[] | null;
@@ -208,7 +209,7 @@ const Tracer = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    const alpha = pulse ? 0.6 + 0.4 * Math.sin(Date.now() / 200) : 1;
+    const alpha = pulse ? 0.6 + 0.4 * Math.sin(gameNow() / 200) : 1;
     ctx.globalAlpha = alpha;
     ctx.shadowColor = "#00ffff";
     ctx.shadowBlur = 18;

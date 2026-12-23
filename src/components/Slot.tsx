@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHand
 import { supabase } from '../lib/supabase';
 import { GameHandle } from '../lib/gameTypes';
 import { audioManager } from '../lib/audioManager';
+import { setTimeout } from '../lib/gameClock';
 
 interface SlotPuzzle {
   id: number;

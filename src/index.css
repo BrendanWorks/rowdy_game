@@ -220,3 +220,9 @@
   animation: game-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: opacity, transform;
 }
+
+/* The in-game menu is open */
+.game-paused,
+.game-paused * {
+  animation-play-state: paused !important;
+}

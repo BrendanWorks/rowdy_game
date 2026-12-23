@@ -8,6 +8,7 @@ import { CircleX } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { GameHandle } from '../lib/gameTypes';
 import { audioManager } from '../lib/audioManager';
+import { setTimeout, clearTimeout } from '../lib/gameClock';
 
 interface OddManOutProps {
   puzzleId?: number | null;
@@ -273,14 +274,14 @@ const OddManOut = forwardRef<GameHandle, OddManOutProps>((props, ref) => {
 
       if (newTotalQuestions >= MAX_QUESTIONS) {
         setIsGameComplete(true);
-        autoAdvanceTimeoutRef.current = window.setTimeout(() => {
+        autoAdvanceTimeoutRef.current = setTimeout(() => {
           const callback = onCompleteRef.current;
           if (callback) {
             callback(newScore, MAX_QUESTIONS * 250, props.timeRemaining);
           }
         }, 6000);
       } else {
-        autoAdvanceTimeoutRef.current = window.setTimeout(() => {
+        autoAdvanceTimeoutRef.current = setTimeout(() => {
           generateNewQuestion();
         }, 6000);
       }
@@ -296,14 +297,14 @@ const OddManOut = forwardRef<GameHandle, OddManOutProps>((props, ref) => {
 
         if (newTotalQuestions >= MAX_QUESTIONS) {
           setIsGameComplete(true);
-          autoAdvanceTimeoutRef.current = window.setTimeout(() => {
+          autoAdvanceTimeoutRef.current = setTimeout(() => {
             const callback = onCompleteRef.current;
             if (callback) {
               callback(score, MAX_QUESTIONS * 250, props.timeRemaining);
             }
           }, 6000);
         } else {
-          autoAdvanceTimeoutRef.current = window.setTimeout(() => {
+          autoAdvanceTimeoutRef.current = setTimeout(() => {
             generateNewQuestion();
           }, 6000);
         }

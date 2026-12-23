@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { audioManager } from "./audioManager";
+import { setTimeout, clearTimeout, setInterval, clearInterval } from './gameClock';
 
 export const PUZZLES_PER_ROUND = 3;
 export const MAX_SCORE_PER_PUZZLE = 250;

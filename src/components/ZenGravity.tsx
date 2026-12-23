@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { GameHandle } from '../lib/gameTypes';
 import { createFixedStep } from '../lib/fixedStep';
+import { setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, gameNow } from '../lib/gameClock';
 
 interface ZenGravityProps {
   onComplete: (score: number, maxScore: number, timeRemaining: number) => void;
@@ -260,7 +261,7 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
       });
 
       gameState.current.marbles.push({
-        id: Date.now(),
+        id: gameNow(),
         x: getLaneX(lane),
         y: -20,
         vx: (Math.random() - 0.5) * 1.2,

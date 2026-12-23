@@ -3,6 +3,7 @@ import { ArrowUpDown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { GameHandle } from '../lib/gameTypes';
 import { audioManager } from '../lib/audioManager';
+import { setTimeout, clearTimeout } from '../lib/gameClock';
 
 interface RankAndRollProps {
   onScoreUpdate?: (score: number, maxScore: number) => void;
@@ -386,7 +387,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
 
     setGameState('feedback');
 
-    feedbackTimeoutRef.current = window.setTimeout(() => {
+    feedbackTimeoutRef.current = setTimeout(() => {
       if (hasCompletedRef.current) return;
       hasCompletedRef.current = true;
 
