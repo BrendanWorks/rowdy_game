@@ -75,6 +75,8 @@ async function loadRandomPuzzles(count: number): Promise<PivotPuzzle[]> {
 }
 
 const MAX_SCORE_PER_PUZZLE = 1000;
+const CORRECT_PAUSE = 1200;
+const WRONG_PAUSE = 2000; // longer, to read the right answer
 
 const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
   { puzzleIds, puzzleId, onScoreUpdate, onComplete, timeRemaining = 0 },
@@ -83,7 +85,7 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
   const [puzzles, setPuzzles] = useState<PivotPuzzle[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [gameState, setGameState] = useState<'loading' | 'playing' | 'correct' | 'wrong' | 'complete'>('loading');
+  const [gameState, setGameState] = useState<'loading' | 'playing' | 'complete'>('loading');
   const [totalScore, setTotalScore] = useState(0);
   const timeRemainingRef = useRef(timeRemaining);
   const completeCalledRef = useRef(false);
@@ -128,7 +130,7 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
     hideTimer: false,
   }), [puzzles.length]);
 
-  const advanceOrComplete = useCallback((newTotal: number, puzzleCount: number) => {
+  const advanceOrComplete = useCallback((newTotal: number, puzzleCount: number, pause: number) => {
     const isLast = currentIndex >= puzzleCount - 1;
     if (isLast) {
       if (!completeCalledRef.current) {
@@ -137,14 +139,14 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
         onScoreUpdate?.(newTotal, maxScore);
         setTimeout(() => {
           onComplete?.(newTotal, maxScore, timeRemainingRef.current);
-        }, 1200);
+        }, pause);
       }
       setGameState('complete');
     } else {
       setTimeout(() => {
+        setSelectedOption(null);
         setCurrentIndex(i => i + 1);
-        setGameState('playing');
-      }, 1200);
+      }, pause);
     }
   }, [currentIndex, onComplete, onScoreUpdate]);
 
@@ -163,15 +165,11 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
       setTotalScore(newTotal);
       scoreRef.current = newTotal;
       onScoreUpdate?.(newTotal, puzzles.length * MAX_SCORE_PER_PUZZLE);
-      setGameState('correct');
-      advanceOrComplete(newTotal, puzzles.length);
+      advanceOrComplete(newTotal, puzzles.length, CORRECT_PAUSE);
     } else {
       audioManager.play('global-wrong');
-      setGameState('wrong');
-      setTimeout(() => {
-        setSelectedOption(null);
-        setGameState('playing');
-      }, 900);
+      // One guess per question
+      advanceOrComplete(totalScore, puzzles.length, WRONG_PAUSE);
     }
   }, [currentPuzzle, gameState, selectedOption, totalScore, puzzles.length, onScoreUpdate, advanceOrComplete]);
 
@@ -185,8 +183,8 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
     );
   }
 
-  const isWrong = gameState === 'wrong';
-  const isCorrectState = gameState === 'correct';
+  const isCorrectState = selectedOption === currentPuzzle.correct_answer;
+  const isWrong = !!selectedOption && !isCorrectState;
 
   return (
     <div className="h-full bg-black flex justify-center overflow-y-auto">
@@ -252,9 +250,9 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
               const isCorrect = option === currentPuzzle.correct_answer;
               let buttonState = 'default';
 
-              if (isSelected && isCorrect && isCorrectState) {
+              if (selectedOption && isCorrect) {
                 buttonState = 'correct';
-              } else if (isSelected && !isCorrect && isWrong) {
+              } else if (isSelected) {
                 buttonState = 'wrong';
               } else if (selectedOption && !isSelected) {
                 buttonState = 'dimmed';
@@ -315,8 +313,8 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
           </div>
         )}
         {isWrong && (
-          <div className="text-center text-red-400 font-bold text-sm animate-pulse flex-shrink-0">
-            Try again
+          <div className="text-center text-red-400 font-bold text-sm flex-shrink-0">
+            Nope. {currentPuzzle.metadata.word1} → {currentPuzzle.correct_answer} → {currentPuzzle.metadata.word2}
           </div>
         )}
       </div>

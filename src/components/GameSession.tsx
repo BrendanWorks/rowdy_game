@@ -220,6 +220,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
   const [pendingSessionData, setPendingSessionData] = useState<any>(null);
   // Start loading true if playlist is provided to prevent race condition
   const [playlistLoading, setPlaylistLoading] = useState(!!playlistId);
+  const [slowLoad, setSlowLoad] = useState(false);
   const [playlistRounds, setPlaylistRounds] = useState<PlaylistRound[]>([]);
   const [playlistName, setPlaylistName] = useState<string>('');
   const [currentGameSlug, setCurrentGameSlug] = useState<string | null>(null);
@@ -313,12 +314,16 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
   const onExitRef = useRef(onExit);
   useEffect(() => { onExitRef.current = onExit; }, [onExit]);
 
+  // Goes up when a level load starts or is given up on, so a late answer is ignored
+  const loadPlaylistTokenRef = useRef(0);
+
   const loadPlaylist = useCallback(async () => {
     if (!playlistId) {
       setPlaylistLoading(false);
       return;
     }
 
+    const token = ++loadPlaylistTokenRef.current;
     setPlaylistLoading(true);
 
     try {
@@ -328,6 +333,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         .eq('id', playlistId)
         .maybeSingle();
 
+      if (token !== loadPlaylistTokenRef.current) return;
       if (playlistError) {
         throw playlistError;
       }
@@ -352,6 +358,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         .eq('playlist_id', playlistId)
         .order('round_number');
 
+      if (token !== loadPlaylistTokenRef.current) return;
       if (roundsError) {
         throw roundsError;
       }
@@ -371,6 +378,8 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         ? (await supabase.from('games').select('id, name').in('id', gameIds)).data
         : [];
 
+      if (token !== loadPlaylistTokenRef.current) return;
+
       const transformedRounds: PlaylistRound[] = rounds.map(r => ({
         round_number: r.round_number,
         game_id: r.game_id,
@@ -388,6 +397,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       setShowLevelIntro(true);
       setGameState('intro');
     } catch (error) {
+      if (token !== loadPlaylistTokenRef.current) return;
       const err = error instanceof Error ? error : new Error(String((error as any)?.message ?? error));
       logClientError(err, { source: 'loadPlaylist', playlist_id: playlistId });
       setLoadError('Could not load playlist. Returning to menu...');
@@ -431,14 +441,28 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     }
   }, [playlistId, loadPlaylist]);
 
-  // Watchdog: if playlistLoading is stuck for >8s, force it false so the game can proceed
+  // Watchdog for a load that takes >8s. Once the level is loaded, a slow round
+  // can go ahead. Before that there's no way to know which game to play, so
+  // keep waiting, then give up after 30s rather than start a random game
+  const levelLoaded = playlistRounds.length > 0;
   useEffect(() => {
     if (!playlistLoading) return;
     const watchdog = setTimeout(() => {
-      setPlaylistLoading(false);
+      if (levelLoaded) setPlaylistLoading(false);
+      else setSlowLoad(true);
     }, 8000);
-    return () => clearTimeout(watchdog);
-  }, [playlistLoading]);
+    const giveUp = levelLoaded ? undefined : setTimeout(() => {
+      loadPlaylistTokenRef.current++;
+      setLoadError('Your connection is too slow to load this level. Returning to menu...');
+      setPlaylistLoading(false);
+      setTimeout(() => onExitRef.current(), 3000);
+    }, 30000);
+    return () => {
+      clearTimeout(watchdog);
+      clearTimeout(giveUp);
+      setSlowLoad(false);
+    };
+  }, [playlistLoading, levelLoaded]);
 
   // Get current user on mount
   useEffect(() => {
@@ -1027,10 +1051,10 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
   // CRITICAL: Don't select game while playlist is loading to avoid race condition
   // currentGameSlug must be in deps so the effect re-runs once loadRound populates it
   useEffect(() => {
-    if (gameState === 'intro' && !currentGame && !playlistLoading) {
+    if (gameState === 'intro' && !currentGame && !playlistLoading && !loadError) {
       selectRandomGame();
     }
-  }, [gameState, currentRound, currentGame, playlistLoading, currentGameSlug, selectRandomGame]);
+  }, [gameState, currentRound, currentGame, playlistLoading, loadError, currentGameSlug, selectRandomGame]);
 
   // Fallback: Select game when entering playing state without a game (shouldn't happen with playlist)
   useEffect(() => {
@@ -1069,7 +1093,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
             {loadError
               ? <p className="text-red-400 text-sm max-w-xs mx-auto">{loadError}</p>
               : playlistLoading
-                ? <p className="text-cyan-300 text-sm">Loading playlist...</p>
+                ? <p className="text-cyan-300 text-sm">{slowLoad ? 'Slow connection. Still loading...' : 'Loading playlist...'}</p>
                 : <p className="text-cyan-300 text-sm">Loading round...</p>
             }
           </div>
