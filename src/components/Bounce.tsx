@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { audioManager } from '../lib/audioManager';
+import { createFixedStep } from '../lib/fixedStep';
 
 const CANVAS_WIDTH = 400;
 const CANVAS_HEIGHT = 600;
@@ -294,8 +295,10 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
     if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
     let frameId: number;
+    const stepsDue = createFixedStep();
 
-    const loop = () => {
+    // One 60th of a second of play. Returns false once the game is over.
+    const step = (): boolean => {
       const b = ballRef.current;
       const currentSpeed = slowmoActiveRef.current ? 0.5 : gameSpeedRef.current;
 
@@ -447,12 +450,17 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
           audioManager.play('uy_life_lost', 0.6);
           if (livesRef.current <= 0) {
             triggerGameOver();
-            return;
+            return false;
           } else {
             resetBall();
           }
         }
       }
+      return true;
+    };
+
+    const draw = () => {
+      const b = ballRef.current;
 
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -513,11 +521,18 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
       ctx.arc(b.x, b.y, BALL_RADIUS, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
+    };
 
+    const loop = (now: number) => {
+      const steps = stepsDue(now);
+      for (let i = 0; i < steps; i++) {
+        if (!step()) return;
+      }
+      if (steps > 0) draw();
       frameId = requestAnimationFrame(loop);
     };
 
-    loop();
+    frameId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frameId);
   }, [gameState]);
 
