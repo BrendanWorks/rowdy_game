@@ -192,7 +192,7 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
 
         {/* Progress */}
         <div className="flex items-center justify-between flex-shrink-0">
-          <span className="text-xs text-cyan-400/60">
+          <span className="text-xs text-cyan-400/80">
             {currentIndex + 1} / {puzzles.length}
           </span>
           <span className="text-xs text-yellow-400 font-bold" style={{ textShadow: '0 0 8px #fbbf24' }}>
@@ -201,7 +201,7 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
         </div>
 
         {/* Question label */}
-        <div className="text-xs text-cyan-400/50 text-center">
+        <div className="text-xs text-cyan-400/80 text-center">
           Find the connecting word
         </div>
 
@@ -243,7 +243,7 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
 
         {/* Options */}
         <div className="flex flex-col gap-2 flex-shrink-0">
-          <div className="text-xs text-cyan-400/50 text-center">Select the connecting word</div>
+          <div className="text-xs text-cyan-400/80 text-center">Select the connecting word</div>
           <div className="flex flex-col gap-2">
             {currentPuzzle.metadata.options.map((option, idx) => {
               const isSelected = selectedOption === option;

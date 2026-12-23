@@ -37,7 +37,7 @@ const RANK_STYLES: Record<number, { bg: string; text: string; border: string; sh
 
 const DEFAULT_STYLE = {
   bg: '',
-  text: 'text-cyan-600/60',
+  text: 'text-cyan-400/80',
   border: 'border-cyan-900/40',
   shadow: 'none',
   label: 'text-gray-200',
@@ -205,7 +205,7 @@ function RankBadge({ rank }: { rank: number }) {
     );
   }
   return (
-    <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-cyan-700 border border-cyan-900/40 bg-cyan-950/30">
+    <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-cyan-400/80 border border-cyan-900/40 bg-cyan-950/30">
       {rank}
     </div>
   );
@@ -294,7 +294,7 @@ export default function Leaderboard() {
               boxShadow: '0 0 12px rgba(34,211,238,0.3), inset 0 0 8px rgba(34,211,238,0.05)',
               border: '1px solid rgba(34,211,238,0.4)',
             } : {
-              color: 'rgba(34,211,238,0.35)',
+              color: 'rgba(34,211,238,0.8)',
               border: '1px solid transparent',
             }}
           >
@@ -310,7 +310,7 @@ export default function Leaderboard() {
               boxShadow: '0 0 12px rgba(34,211,238,0.3), inset 0 0 8px rgba(34,211,238,0.05)',
               border: '1px solid rgba(34,211,238,0.4)',
             } : {
-              color: 'rgba(34,211,238,0.35)',
+              color: 'rgba(34,211,238,0.8)',
               border: '1px solid transparent',
             }}
           >
@@ -333,7 +333,7 @@ export default function Leaderboard() {
         )}
 
         {!loading && !error && entries.length === 0 && (
-          <div className="text-center py-12 text-cyan-700 text-sm tracking-widest uppercase">No entries yet</div>
+          <div className="text-center py-12 text-cyan-400/80 text-sm tracking-widest uppercase">No entries yet</div>
         )}
 
         {!loading && !error && entries.length > 0 && (

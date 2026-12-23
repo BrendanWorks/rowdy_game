@@ -63,7 +63,7 @@ const getButtonStateStyle = (
     } else if (isSelected && !isWinner) {
       className += " bg-red-500/20 border-red-500 text-white/70";
     } else {
-      className += " bg-black/50 border-cyan-400/20 text-gray-400/60";
+      className += " bg-black/50 border-cyan-400/20 text-gray-400";
     }
   } else if (revealState && isSelected) {
     // Show the tap registered while the bars are still filling

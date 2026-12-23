@@ -446,7 +446,7 @@ const OddManOut = forwardRef<GameHandle, OddManOutProps>((props, ref) => {
           <h4 className="text-xs sm:text-sm font-medium text-purple-300 mb-1 text-left">Your Answer:</h4>
           <div className="min-h-10 sm:min-h-12 bg-black/80 border-2 border-purple-400/50 rounded-lg p-2 sm:p-3" style={{ boxShadow: '0 0 10px rgba(168, 85, 247, 0.2)' }}>
             {selectedItems.length === 0 ? (
-              <span className="text-purple-400/60 text-xs sm:text-sm">Select 2 items that don't belong...</span>
+              <span className="text-purple-400/90 text-xs sm:text-sm">Select 2 items that don't belong...</span>
             ) : (
               <div className="text-xs sm:text-sm">
                 <strong className="text-purple-300">{selectedItems.join(' & ')}</strong>
@@ -470,7 +470,7 @@ const OddManOut = forwardRef<GameHandle, OddManOutProps>((props, ref) => {
                 w-full py-3 sm:py-4 px-4 sm:px-6 rounded-lg text-sm sm:text-base font-semibold transition-all border-2
                 ${selectedItems.length === 2
                   ? 'bg-transparent border-purple-400 text-purple-400 hover:bg-purple-400 hover:text-black'
-                  : 'bg-black/50 border-purple-400/30 text-purple-400/40 cursor-not-allowed'
+                  : 'bg-black/50 border-purple-400/30 text-purple-400/80 cursor-not-allowed'
                 }
               `}
               style={selectedItems.length === 2 ? { textShadow: '0 0 8px #a855f7', boxShadow: '0 0 15px rgba(168, 85, 247, 0.3)' } : {}}

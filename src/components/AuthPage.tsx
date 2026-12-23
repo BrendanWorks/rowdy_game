@@ -89,7 +89,7 @@ export default function AuthPage({ onPlayAsGuest, initialError = '' }: AuthPageP
 
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 border-t border-red-500/20"></div>
-            <span className="text-xs text-red-500/60">or</span>
+            <span className="text-xs text-red-400/90">or</span>
             <div className="flex-1 border-t border-red-500/20"></div>
           </div>
 
@@ -119,7 +119,7 @@ export default function AuthPage({ onPlayAsGuest, initialError = '' }: AuthPageP
           ) : (
             <form onSubmit={handleMagicLink} className="space-y-3">
               <div className="relative">
-                <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-500/50" />
+                <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-400/90" />
                 <input
                   type="email"
                   placeholder="your@email.com"
@@ -138,13 +138,13 @@ export default function AuthPage({ onPlayAsGuest, initialError = '' }: AuthPageP
               >
                 {loading ? 'Sending...' : 'Send Magic Link'}
               </button>
-              <p className="text-xs text-red-500/50">
+              <p className="text-xs text-red-400/90">
                 No password needed — link expires in 24 hours.
               </p>
               <button
                 type="button"
                 onClick={() => setShowEmailForm(false)}
-                className="text-xs text-gray-600 hover:text-gray-400 transition-colors"
+                className="text-xs text-gray-400 hover:text-gray-400 transition-colors"
               >
                 Back
               </button>
@@ -152,7 +152,7 @@ export default function AuthPage({ onPlayAsGuest, initialError = '' }: AuthPageP
           )}
         </div>
 
-        <p className="mt-6 sm:mt-8 text-red-500/70 text-xs sm:text-sm">
+        <p className="mt-6 sm:mt-8 text-red-400/90 text-xs sm:text-sm">
           Sign in to see less of the same crap
         </p>
         <div className="mt-2"><LegalLinks /></div>

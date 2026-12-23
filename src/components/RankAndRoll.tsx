@@ -489,7 +489,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
             className={`
               px-3 py-1.5 sm:py-2 rounded text-xs sm:text-sm font-semibold transition-all border-2
               ${hintsUsed >= MAX_HINTS || gameState !== 'playing'
-                ? 'bg-black/50 border-yellow-400/30 text-yellow-400/40 cursor-not-allowed'
+                ? 'bg-black/50 border-yellow-400/30 text-yellow-400/70 cursor-not-allowed'
                 : 'bg-transparent border-yellow-400 text-yellow-400 hover:bg-yellow-400 hover:text-black active:scale-95'
               }
             `}

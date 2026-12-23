@@ -147,7 +147,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             {msg ? (
               <p className="text-red-300/90 text-sm font-mono break-all mb-2">{msg}</p>
             ) : null}
-            <p className="text-red-300/50 text-xs mt-2">
+            <p className="text-red-300/80 text-xs mt-2">
               This error has been logged automatically.
             </p>
           </div>

@@ -199,7 +199,7 @@ function ReturningUserScreen({
             <SfxVolumeControl />
             <button
               onClick={onLogout}
-              className="px-5 py-2.5 sm:py-3 bg-transparent border-2 border-red-500/30 hover:border-red-500/60 text-red-400/50 hover:text-red-400 font-semibold rounded-lg transition-all active:scale-95 text-sm touch-manipulation"
+              className="px-5 py-2.5 sm:py-3 bg-transparent border-2 border-red-500/30 hover:border-red-500/60 text-red-400/90 hover:text-red-400 font-semibold rounded-lg transition-all active:scale-95 text-sm touch-manipulation"
             >
               Sign Out
             </button>

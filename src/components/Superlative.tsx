@@ -208,7 +208,7 @@ function OptionCard({ item, state, onClick, isRevealing }: OptionCardProps) {
           {item.name}
         </p>
         {item.tagline && (
-          <p className="text-cyan-400/60 text-xs italic mt-0.5 leading-snug">
+          <p className="text-cyan-400/80 text-xs italic mt-0.5 leading-snug">
             {item.tagline}
           </p>
         )}
@@ -545,7 +545,7 @@ const Superlative = forwardRef<GameHandle, GameProps>(function Superlative({
                 Time's Up!
               </p>
             ) : !isRevealing ? (
-              <p className="text-cyan-400/20 font-black text-center" style={{ fontSize: "clamp(1.8rem, 9vw, 2.6rem)", letterSpacing: "-0.02em" }}>
+              <p className="text-cyan-400/60 font-black text-center" style={{ fontSize: "clamp(1.8rem, 9vw, 2.6rem)", letterSpacing: "-0.02em" }}>
                 Guess
               </p>
             ) : (
@@ -562,7 +562,7 @@ const Superlative = forwardRef<GameHandle, GameProps>(function Superlative({
             className="w-full py-3 bg-transparent border-2 rounded-2xl text-sm font-bold transition-all"
             style={{
               borderColor: isRevealing ? "#ec4899" : "rgba(236,72,153,0.15)",
-              color: isRevealing ? "#f472b6" : "rgba(244,114,182,0.2)",
+              color: isRevealing ? "#f472b6" : "rgba(244,114,182,0.75)",
               textShadow: isRevealing ? "0 0 8px #ec4899" : "none",
               boxShadow: isRevealing ? "0 0 15px rgba(236,72,153,0.3)" : "none",
               cursor: isRevealing ? "pointer" : "default",

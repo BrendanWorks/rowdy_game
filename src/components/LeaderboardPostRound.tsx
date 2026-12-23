@@ -97,7 +97,7 @@ function EntryRow({ entry, isCurrentPlayer }: EntryRowProps) {
         >
           {entry.display_name}
           {isCurrentPlayer && (
-            <span className="ml-2 text-xs font-normal" style={{ color: 'rgba(249,115,22,0.6)' }}>you</span>
+            <span className="ml-2 text-xs font-normal" style={{ color: 'rgba(249,115,22,0.85)' }}>you</span>
           )}
         </span>
         <BadgeRow entry={entry} />
@@ -134,7 +134,7 @@ function GuestRow({ rank, score }: { rank: number | null; score: number }) {
             {rank}
           </span>
         ) : (
-          <span className="text-base font-black" style={{ color: 'rgba(249,115,22,0.4)' }}>—</span>
+          <span className="text-base font-black" style={{ color: 'rgba(249,115,22,0.85)' }}>—</span>
         )}
       </div>
 
@@ -142,7 +142,7 @@ function GuestRow({ rank, score }: { rank: number | null; score: number }) {
         <span className="text-sm sm:text-base font-semibold italic" style={{ color: '#fb923c', textShadow: glow('#f97316', '6px') }}>
           Your Name Here
         </span>
-        <span className="ml-2 text-xs font-normal" style={{ color: 'rgba(249,115,22,0.55)' }}>guest</span>
+        <span className="ml-2 text-xs font-normal" style={{ color: 'rgba(249,115,22,0.85)' }}>guest</span>
       </div>
 
       <div
@@ -353,7 +353,7 @@ export default function LeaderboardPostRound({
         </h1>
         <p
           className="text-xs sm:text-sm uppercase tracking-widest mt-0.5"
-          style={{ color: 'rgba(0,255,255,0.55)' }}
+          style={{ color: 'rgba(0,255,255,0.85)' }}
         >
           How you stack up
         </p>
@@ -365,7 +365,7 @@ export default function LeaderboardPostRound({
           {isLoading ? (
             Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)
           ) : entries.length === 0 ? (
-            <div className="text-center py-10" style={{ color: 'rgba(0,255,255,0.4)' }}>
+            <div className="text-center py-10" style={{ color: 'rgba(0,255,255,0.85)' }}>
               <p className="text-sm uppercase tracking-wider">No scores yet</p>
               <p className="text-xs mt-1 opacity-60">Be the first on the board!</p>
             </div>
@@ -404,7 +404,7 @@ export default function LeaderboardPostRound({
               {!playerInList && entries.length > 0 && (
                 <div className="flex items-center gap-3 px-1">
                   <div className="flex-1 border-t" style={{ borderColor: 'rgba(249,115,22,0.25)' }} />
-                  <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(249,115,22,0.45)' }} />
+                  <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(249,115,22,0.85)' }} />
                   <div className="flex-1 border-t" style={{ borderColor: 'rgba(249,115,22,0.25)' }} />
                 </div>
               )}

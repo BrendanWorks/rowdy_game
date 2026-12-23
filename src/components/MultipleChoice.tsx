@@ -466,7 +466,7 @@ const MultipleChoice = forwardRef<GameHandle, GameProps>(function MultipleChoice
             </p>
           ) : !isRevealing ? (
             <p
-              className="w-full text-cyan-400/30 font-black text-center leading-none"
+              className="w-full text-cyan-400/60 font-black text-center leading-none"
               style={{
                 fontSize: "clamp(1.2rem, 6vw, 1.8rem)",
                 letterSpacing: "-0.02em",
@@ -488,7 +488,7 @@ const MultipleChoice = forwardRef<GameHandle, GameProps>(function MultipleChoice
           className="w-full py-2.5 bg-transparent border-2 rounded-xl text-sm font-bold transition-all touch-manipulation active:scale-95 flex-shrink-0"
           style={{
             borderColor: isRevealing ? "#ec4899" : "rgba(236,72,153,0.2)",
-            color: isRevealing ? "#f472b6" : "rgba(244,114,182,0.2)",
+            color: isRevealing ? "#f472b6" : "rgba(244,114,182,0.75)",
             textShadow: isRevealing ? "0 0 8px #ec4899" : "none",
             boxShadow: isRevealing ? "0 0 15px rgba(236,72,153,0.3)" : "none",
             cursor: isRevealing ? "pointer" : "default",

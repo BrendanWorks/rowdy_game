@@ -132,7 +132,7 @@ export default function GameplayHeader({
                 onClick={onSoundCycle}
                 className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-cyan-300 hover:bg-cyan-500/10 transition-colors whitespace-nowrap"
               >
-                <SoundIcon className={`w-3.5 h-3.5 flex-shrink-0 ${soundLevel === 'off' ? 'text-cyan-400/50' : 'text-cyan-400'}`} />
+                <SoundIcon className={`w-3.5 h-3.5 flex-shrink-0 ${soundLevel === 'off' ? 'text-cyan-400/80' : 'text-cyan-400'}`} />
                 {getSfxLabel(soundLevel)}
               </button>
               {debugMode && (
@@ -191,12 +191,12 @@ export default function GameplayHeader({
           <div className="flex items-center gap-1">
             {gameId && GAME_ICONS[gameId] && (
               <span
-                className="flex-shrink-0 w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-500/60"
+                className="flex-shrink-0 w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400/80"
               >
                 {GAME_ICONS[gameId]}
               </span>
             )}
-            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-cyan-700/60">
+            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-cyan-400/80">
               {gameName}
             </span>
           </div>
@@ -253,7 +253,7 @@ export default function GameplayHeader({
                   onClick={onSoundCycle}
                   className="w-full flex items-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium text-cyan-300 hover:bg-cyan-500/10 transition-colors whitespace-nowrap"
                 >
-                  <SoundIcon className={`w-4 h-4 flex-shrink-0 ${soundLevel === 'off' ? 'text-cyan-400/50' : 'text-cyan-400'}`} />
+                  <SoundIcon className={`w-4 h-4 flex-shrink-0 ${soundLevel === 'off' ? 'text-cyan-400/80' : 'text-cyan-400'}`} />
                   {getSfxLabel(soundLevel)}
                 </button>
 

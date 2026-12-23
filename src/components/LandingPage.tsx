@@ -207,7 +207,7 @@ export default function LandingPage({ onPlayNow, onSignIn, onDebugMode }: Landin
                 <LogIn className="w-5 h-5" />
                 Sign In
               </span>
-              <span className="text-sm text-red-500/70">
+              <span className="text-sm text-red-400/90">
                 (to see less of the same crap)
               </span>
             </button>
