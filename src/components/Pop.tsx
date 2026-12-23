@@ -128,6 +128,8 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
   const [poppingLetters, setPoppingLetters] = useState<any[]>([]);
   const [selectedLetters, setSelectedLetters] = useState<any[]>([]);
   const [score, setScore] = useState(0);
+  // The timer reads the score from here, so it's never an old value
+  const scoreRef = useRef(0);
   const [, setLevel] = useState(1);
   const [gameSpeed, setGameSpeed] = useState(1800);
   const [nextId, setNextId] = useState(0);
@@ -149,7 +151,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
 
   useImperativeHandle(ref, () => ({
     getGameScore: () => ({
-      score: score,
+      score: scoreRef.current,
       maxScore: MAX_SCORE
     }),
     onGameEnd: () => {
@@ -470,13 +472,9 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
           showTime: Date.now()
         }]);
 
-        setScore(prev => {
-          const newScore = prev + wordScore;
-          if (props.onScoreUpdate) {
-            props.onScoreUpdate(newScore, MAX_SCORE);
-          }
-          return newScore;
-        });
+        scoreRef.current += wordScore;
+        setScore(scoreRef.current);
+        props.onScoreUpdate?.(scoreRef.current, MAX_SCORE);
         setWordsFound(prev => [...prev, { word, score: wordScore }]);
       } else {
         playSound('fail', 0.3);
@@ -499,6 +497,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     setGameState('playing');
     setPoppingLetters([]);
     setSelectedLetters([]);
+    scoreRef.current = 0;
     setScore(0);
     setLevel(1);
     setGameSpeed(1800);

@@ -32,6 +32,15 @@ interface Puzzle {
   items: RankItem[];
 }
 
+const MAX_ITEMS = 4;
+
+// Longer puzzles drop the extra items; the rest keep their true order
+const pickItems = (items: RankItem[]): RankItem[] =>
+  items
+    .slice(0, MAX_ITEMS)
+    .sort((a, b) => a.correct_position - b.correct_position)
+    .map((item, idx) => ({ ...item, correct_position: idx + 1 }));
+
 const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [items, setItems] = useState<RankItem[]>([]);
@@ -129,7 +138,6 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
   const fetchPuzzle = async () => {
     try {
       setGameState('loading');
-      const MAX_ITEMS = 4;
 
       // Check if rankingPuzzleId is provided (playlist mode)
       if (props.rankingPuzzleId) {
@@ -155,14 +163,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
           return;
         }
 
-        let items = itemsData || [];
-        if (items.length > MAX_ITEMS) {
-          items = items.slice(0, MAX_ITEMS);
-          items = items.map((item, idx) => ({
-            ...item,
-            correct_position: idx + 1
-          }));
-        }
+        const items = pickItems(itemsData || []);
 
         const loadedPuzzle = { ...puzzleData, items };
 
@@ -198,14 +199,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
           return;
         }
 
-        let items = itemsData || [];
-        if (items.length > MAX_ITEMS) {
-          items = items.slice(0, MAX_ITEMS);
-          items = items.map((item, idx) => ({
-            ...item,
-            correct_position: idx + 1
-          }));
-        }
+        const items = pickItems(itemsData || []);
 
         const loadedPuzzle = { ...data[0], items };
         setPuzzle(loadedPuzzle);
@@ -706,5 +700,6 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
 });
 
 RankAndRoll.displayName = 'RankAndRoll';
+
 
 export default RankAndRoll;

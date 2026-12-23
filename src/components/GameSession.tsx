@@ -18,6 +18,7 @@ import {
 } from '../lib/supabaseHelpers';
 import { addToQueue } from '../utils/submissionQueue';
 import { anonymousSessionManager } from '../lib/anonymousSession';
+import { forgetPendingScore, keepScoreForSignIn } from '../lib/pendingScore';
 import { getLevelScores, saveLevelScore } from '../lib/levelScores';
 import GameWrapper from './GameWrapper';
 import RoundResults from './RoundResults';
@@ -440,41 +441,12 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       setUser(session?.user);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      const newUser = session?.user;
-      setUser(newUser);
-
-      if (newUser && pendingSessionData && !sessionSaved) {
-        try {
-          const { success, data } = await createGameSession(newUser.id);
-          if (success && data) {
-            const newSessionId = data.id;
-
-            await completeGameSession(
-              newSessionId,
-              pendingSessionData.session.totalScore,
-              pendingSessionData.session.maxPossible,
-              pendingSessionData.session.percentage,
-              pendingSessionData.grade,
-              pendingSessionData.results.length,
-              pendingSessionData.playtimeSeconds
-            );
-
-            await saveAllRoundResults(newSessionId, newUser.id, pendingSessionData.results);
-
-            setSessionId(newSessionId);
-            setSessionSaved(true);
-            setPendingSessionData(null);
-            setShowAuthModal(false);
-          }
-        } catch (error) {
-          logClientError(error, { source: 'savePendingSession' });
-        }
-      }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user);
     });
 
     return () => subscription?.unsubscribe();
-  }, [pendingSessionData, sessionSaved]);
+  }, []);
 
   // Create game session when starting
   useEffect(() => {
@@ -494,17 +466,13 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     }
   }, [user?.id, gameState, currentRound, sessionId]);
 
-  // Start 7-second timer when game completes
+  // Offer guests a sign-in 7 seconds after they finish a level
+  const canOfferSignIn = gameState === 'complete' && !user?.id && !!pendingSessionData;
   useEffect(() => {
-    if (gameState === 'complete') {
-      const timer = setTimeout(() => {
-        if (!user?.id && !sessionSaved && pendingSessionData) {
-          setShowAuthModal(true);
-        }
-      }, 7000);
-      return () => clearTimeout(timer);
-    }
-  }, [gameState]);
+    if (!canOfferSignIn) return;
+    const timer = setTimeout(() => setShowAuthModal(true), 7000);
+    return () => clearTimeout(timer);
+  }, [canOfferSignIn]);
 
   // Keep this level's best score on the device for the finale
   useEffect(() => {
@@ -1287,9 +1255,13 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
           levelNumber={levelNumber ?? undefined}
         />
         <AuthModal
-          isOpen={showAuthModal}
+          isOpen={showAuthModal && !user?.id}
           onClose={() => setShowAuthModal(false)}
+          onSignInStart={() => {
+            if (pendingSessionData) keepScoreForSignIn({ ...pendingSessionData, playlistId: playlistId ?? null });
+          }}
           onContinueAsGuest={() => {
+            forgetPendingScore();
             setPendingSessionData(null);
           }}
         />
