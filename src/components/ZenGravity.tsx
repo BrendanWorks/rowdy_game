@@ -581,7 +581,7 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
                 Balls
               </h2>
               <div className="w-16 h-0.5 bg-cyan-400 mx-auto mb-4" style={{ boxShadow: '0 0 8px #00ffff' }} />
-              <p className="text-white/50 text-xs font-bold uppercase tracking-widest leading-relaxed">
+              <p className="text-white/70 text-xs font-bold uppercase tracking-widest leading-relaxed">
                 Tilt, hold left or right, or use ← →<br />Sort each marble by color
               </p>
             </div>
@@ -617,7 +617,7 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
       {isStarted && (
         <div className="absolute top-3 left-0 right-0 flex justify-between items-start px-4 z-10 pointer-events-none">
           <div className="flex flex-col items-start">
-            <span className="text-[9px] text-cyan-400/50 font-bold uppercase tracking-widest">Sorted</span>
+            <span className="text-[11px] text-cyan-400/80 font-bold uppercase tracking-widest">Sorted</span>
             <div className="flex items-baseline gap-1">
               <span
                 className="text-3xl font-black text-white tabular-nums"
@@ -625,12 +625,12 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
               >
                 {score}
               </span>
-              <span className="text-sm text-white/30 font-bold">/{MAX_MARBLES}</span>
+              <span className="text-sm text-white/70 font-bold">/{MAX_MARBLES}</span>
             </div>
           </div>
 
           <div className="flex flex-col items-center gap-1">
-            <span className="text-[9px] text-cyan-400/50 font-bold uppercase tracking-widest">Tilt</span>
+            <span className="text-[11px] text-cyan-400/80 font-bold uppercase tracking-widest">Tilt</span>
             <div
               className="w-24 h-2 rounded-full overflow-hidden border border-cyan-400/20"
               style={{ background: 'rgba(0,0,0,0.5)' }}
@@ -647,7 +647,7 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
           </div>
 
           <div className="flex flex-col items-end">
-            <span className="text-[9px] text-cyan-400/50 font-bold uppercase tracking-widest">Left</span>
+            <span className="text-[11px] text-cyan-400/80 font-bold uppercase tracking-widest">Left</span>
             <span
               className="text-3xl font-black tabular-nums"
               style={{ color: '#fbbf24', textShadow: '0 0 10px #fbbf24' }}

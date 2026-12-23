@@ -112,7 +112,7 @@ function getColorButtonClasses(
   feedback: 'correct' | 'wrong' | null,
   stimulus: ReturnType<typeof nextStimulus>
 ): { className: string; style: React.CSSProperties } {
-  const baseClass = 'w-full py-4 rounded-lg font-bold text-base border-2 transition-all duration-150 active:scale-95 touch-manipulation text-white';
+  const baseClass = 'w-full py-4 rounded-lg font-bold text-base border-2 transition-all duration-150 active:scale-95 touch-manipulation text-black';
 
   if (!feedback) {
     return {

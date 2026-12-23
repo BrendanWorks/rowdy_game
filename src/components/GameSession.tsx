@@ -503,14 +503,17 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     return () => clearTimeout(timer);
   }, [canOfferSignIn]);
 
-  // Keep this level's best score on the device for the finale
+  // As soon as a level is done, save the move to the next one (the screen says
+  // "Progress Saved") and keep this level's best score for the finale
   useEffect(() => {
     if (gameState !== 'complete') {
       completedPlaylistIdRef.current = null;
       return;
     }
-    if (completedPlaylistIdRef.current !== null || !playlistId || roundScores.length < totalRounds) return;
+    if (completedPlaylistIdRef.current !== null || !playlistId || roundScores.length === 0) return;
     completedPlaylistIdRef.current = playlistId;
+    anonymousSessionManager.advancePastPlaylist(playlistId);
+    if (roundScores.length < totalRounds) return;
     saveLevelScore(playlistId, calculateSessionScore(roundScores.map(r => r.normalizedScore)).totalScore);
   }, [gameState, playlistId, roundScores, totalRounds]);
 
@@ -561,21 +564,6 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       if (!user?.id) {
         if (!cancelled) {
           setPendingSessionData(sessionData);
-
-          if (playlistId) {
-            anonymousSessionManager.update({
-              currentPlaylistId: playlistId,
-              completedRounds: roundScores.length,
-              roundScores: sessionData.results.map(r => ({
-                gameId: r.gameId.toString(),
-                gameName: roundScores.find(rs => getGameId(rs.gameId) === r.gameId)?.gameName || '',
-                rawScore: r.rawScore,
-                maxScore: r.maxScore,
-                normalizedScore: r.normalizedScore,
-                grade: r.grade
-              }))
-            });
-          }
         }
       } else if (sessionId) {
         const saveToSupabase = async () => {
@@ -1235,9 +1223,6 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     }));
 
     const handleShowLeaderboard = () => {
-      if (playlistId) {
-        anonymousSessionManager.advanceToNextPlaylist();
-      }
       if (completedPlaylistIdRef.current === LEVEL_IDS[LEVEL_IDS.length - 1]) {
         setShowFinale(true);
       } else {

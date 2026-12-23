@@ -654,7 +654,7 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
                 Bounce
               </h1>
               <div className="w-16 h-0.5 bg-cyan-400 mx-auto mb-4" style={{ boxShadow: '0 0 8px #00ffff' }} />
-              <p className="text-white/40 text-xs font-bold uppercase tracking-widest leading-relaxed">
+              <p className="text-white/70 text-xs font-bold uppercase tracking-widest leading-relaxed">
                 Tilt, hold left or right, or use ← →<br />Climb forever · Don't fall
               </p>
             </div>
@@ -668,7 +668,7 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
               ].map(({ color, label }) => (
                 <div key={label} className="flex items-center gap-2">
                   <div className="w-6 h-2 rounded-sm flex-shrink-0" style={{ background: color, boxShadow: `0 0 6px ${color}` }} />
-                  <span className="text-white/50">{label}</span>
+                  <span className="text-white/70">{label}</span>
                 </div>
               ))}
             </div>
@@ -715,10 +715,10 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
             >
               Crashed
             </h2>
-            <p className="text-white/50 font-bold uppercase tracking-widest text-sm">
+            <p className="text-white/70 font-bold uppercase tracking-widest text-sm">
               Final altitude: <span className="text-cyan-400">{score}m</span>
             </p>
-            <p className="text-white/30 text-xs mt-2">Returning to playlist…</p>
+            <p className="text-white/70 text-xs mt-2">Returning to playlist…</p>
           </div>
         )}
       </div>

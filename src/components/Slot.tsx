@@ -231,7 +231,7 @@ const Slot = forwardRef<GameHandle, GameProps>(function Slot(
 
         {/* Progress */}
         <div className="flex items-center justify-between flex-shrink-0">
-          <span className="text-xs text-cyan-400/60">
+          <span className="text-xs text-cyan-400/80">
             {currentIndex + 1} / {puzzles.length}
           </span>
           <span className="text-xs text-yellow-400 font-bold" style={{ textShadow: '0 0 8px #fbbf24' }}>
@@ -248,7 +248,7 @@ const Slot = forwardRef<GameHandle, GameProps>(function Slot(
             boxShadow: '0 0 15px rgba(251,191,36,0.15)',
           }}
         >
-          <div className="text-xs text-cyan-400/60 uppercase tracking-widest mb-1">Hint</div>
+          <div className="text-xs text-cyan-400/80 uppercase tracking-widest mb-1">Hint</div>
           <p
             className="text-yellow-300 font-bold leading-tight"
             style={{ fontSize: 'clamp(1rem, 4vw, 1.25rem)', textShadow: '0 0 8px rgba(251,191,36,0.5)' }}
@@ -259,7 +259,7 @@ const Slot = forwardRef<GameHandle, GameProps>(function Slot(
 
         {/* Word display */}
         <div className="flex flex-col items-center flex-shrink-0 min-w-0">
-          <div className="text-xs text-cyan-400/50 mb-2">Complete the word</div>
+          <div className="text-xs text-cyan-400/80 mb-2">Complete the word</div>
           <div className={isWrong ? 'animate-shake' : ''} style={{
             display: 'flex',
             gap: '4px',
@@ -321,7 +321,7 @@ const Slot = forwardRef<GameHandle, GameProps>(function Slot(
 
         {/* Tile pool */}
         <div className="flex-shrink-0">
-          <div className="text-xs text-cyan-400/50 text-center mb-2">Tap letters to fill blanks</div>
+          <div className="text-xs text-cyan-400/80 text-center mb-2">Tap letters to fill blanks</div>
           <div className="flex justify-center gap-1.5 flex-wrap px-1">
             {tiles.map((letter, idx) => {
               const isUsed = usedTiles.has(idx);

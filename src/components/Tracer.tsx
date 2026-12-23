@@ -450,11 +450,11 @@ const Tracer = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
             </h1>
           </div>
           <div className="border border-cyan-400/30 rounded-2xl p-6 mb-6" style={{ background: "rgba(0,255,255,0.04)", boxShadow: "0 0 30px rgba(0,255,255,0.08)" }}>
-            <p className="text-white/50 text-sm uppercase tracking-widest mb-2">Final Score</p>
+            <p className="text-white/70 text-sm uppercase tracking-widest mb-2">Final Score</p>
             <p className="text-6xl font-black text-cyan-300" style={{ textShadow: "0 0 30px rgba(0,255,255,0.6)" }}>
               {scoreRef.current}
             </p>
-            <p className="text-white/30 text-sm mt-2">out of {MAX_SCORE}</p>
+            <p className="text-white/70 text-sm mt-2">out of {MAX_SCORE}</p>
           </div>
         </div>
       </div>
@@ -470,7 +470,7 @@ const Tracer = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
       {/* Top row: score left, title center, round right */}
       <div className="flex items-center justify-between px-3 pt-2 pb-1 flex-shrink-0">
         <div className="flex flex-col items-start min-w-[60px]">
-          <span className="text-white/40 text-xs uppercase tracking-widest leading-none mb-0.5">Score</span>
+          <span className="text-white/70 text-xs uppercase tracking-widest leading-none mb-0.5">Score</span>
           <span
             className="text-yellow-400 text-2xl font-black leading-none"
             style={{ textShadow: "0 0 12px #fbbf24" }}
@@ -489,7 +489,7 @@ const Tracer = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
           </h1>
         </div>
 
-        <span className="text-white/40 text-xs tracking-wider uppercase min-w-[60px] text-right">
+        <span className="text-white/70 text-xs tracking-wider uppercase min-w-[60px] text-right">
           {round + 1}/{TOTAL_ROUNDS}
         </span>
       </div>
@@ -520,7 +520,7 @@ const Tracer = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
         >
           {phase === "show" ? "Memorize…" : phase === "go" ? "GO!" : phase === "trace" ? "Draw it" : "Score"}
         </div>
-        <span className="text-white/40 text-xs">{shapeLabel}</span>
+        <span className="text-white/70 text-xs">{shapeLabel}</span>
       </div>
 
       {/* Canvas — fills available space */}
@@ -580,7 +580,7 @@ const Tracer = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
         {phase === "score" && (
           <div className="flex items-center justify-between mb-2">
             <div>
-              <p className="text-white/40 text-xs uppercase tracking-widest leading-none mb-0.5">Round</p>
+              <p className="text-white/70 text-xs uppercase tracking-widest leading-none mb-0.5">Round</p>
               <p
                 className="text-3xl font-black leading-none"
                 style={{
@@ -594,7 +594,7 @@ const Tracer = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
               >
                 {displayedScore}
               </p>
-              <p className="text-white/25 text-xs">/ 200</p>
+              <p className="text-white/70 text-xs">/ 200</p>
             </div>
           </div>
         )}
@@ -634,7 +634,7 @@ const Tracer = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
         {/* Difficulty indicator — lower left */}
         {phase === "show" && (
           <div className="flex items-center gap-1 mt-1">
-            <span className="text-white/30 text-xs">Difficulty:</span>
+            <span className="text-white/70 text-xs">Difficulty:</span>
             <div className="flex gap-0.5">
               {[1,2,3,4,5].map(i => (
                 <div

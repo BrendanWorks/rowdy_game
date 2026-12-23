@@ -64,9 +64,9 @@ export const anonymousSessionManager = {
     return session?.currentPlaylistId || PLAYLIST_SEQUENCE[0];
   },
 
-  advanceToNextPlaylist(): number {
-    const current = this.getCurrentPlaylistId();
-    const currentIndex = PLAYLIST_SEQUENCE.indexOf(current);
+  // Takes the finished level, so calling it twice can't skip one
+  advancePastPlaylist(finished: number): number {
+    const currentIndex = PLAYLIST_SEQUENCE.indexOf(finished);
 
     const nextIndex = currentIndex === -1 || currentIndex >= PLAYLIST_SEQUENCE.length - 1
       ? 0

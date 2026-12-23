@@ -3,6 +3,7 @@ import { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import { initGA, trackPageView, analytics } from './lib/analytics';
 import { anonymousSessionManager } from './lib/anonymousSession';
+import { canUseDebugMode } from './lib/debugAccess';
 import { audioManager } from './lib/audioManager';
 import { preloadGameSounds, preloadTimerSounds } from './lib/sounds';
 import { getSavedSfxLevel, applySfxLevel } from './components/SfxVolumeControl';
@@ -43,7 +44,8 @@ interface ReturningUserScreenProps {
   userStats: ReturnType<typeof import('./hooks/useUserStats').useUserStats>;
   onPlay: () => void;
   onLogout: () => void;
-  onDebugMode: () => void;
+  /** Left out for players who can't use Debug Mode */
+  onDebugMode?: () => void;
 }
 
 const LETTERS = ['R', 'O', 'W', 'D', 'Y'];
@@ -199,17 +201,19 @@ function ReturningUserScreen({
             <SfxVolumeControl />
             <button
               onClick={onLogout}
-              className="px-5 py-2.5 sm:py-3 bg-transparent border-2 border-red-500/30 hover:border-red-500/60 text-red-400/50 hover:text-red-400 font-semibold rounded-lg transition-all active:scale-95 text-sm touch-manipulation"
+              className="px-5 py-2.5 sm:py-3 bg-transparent border-2 border-red-500/30 hover:border-red-500/60 text-red-400/90 hover:text-red-400 font-semibold rounded-lg transition-all active:scale-95 text-sm touch-manipulation"
             >
               Sign Out
             </button>
           </div>
-          <button
-            onClick={onDebugMode}
-            className="px-4 py-1.5 bg-transparent text-white/15 hover:text-white/40 transition-colors active:scale-95 text-xs touch-manipulation"
-          >
-            Debug Mode
-          </button>
+          {onDebugMode && (
+            <button
+              onClick={onDebugMode}
+              className="px-4 py-1.5 bg-transparent text-white/70 hover:text-white transition-colors active:scale-95 text-xs touch-manipulation"
+            >
+              Debug Mode
+            </button>
+          )}
           <LegalLinks />
         </div>
 
@@ -425,7 +429,9 @@ export default function App() {
     );
   }
 
-  if (debugMode) {
+  const canDebug = canUseDebugMode(session?.user?.id);
+
+  if (debugMode && canDebug) {
     return (
       <DebugMode
         onExit={() => {
@@ -482,7 +488,6 @@ export default function App() {
       <LandingPage
         onPlayNow={handlePlayNow}
         onSignIn={handleSignIn}
-        onDebugMode={handleDebugMode}
       />
     );
   }
@@ -492,6 +497,6 @@ export default function App() {
     userStats={userStats}
     onPlay={handlePlayGames}
     onLogout={handleLogout}
-    onDebugMode={handleDebugMode}
+    onDebugMode={canDebug ? handleDebugMode : undefined}
   />;
 }

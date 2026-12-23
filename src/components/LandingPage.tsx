@@ -6,7 +6,6 @@ import LegalLinks from './LegalLinks';
 interface LandingPageProps {
   onPlayNow: () => void;
   onSignIn: () => void;
-  onDebugMode: () => void;
 }
 
 const LETTERS = ['R', 'O', 'W', 'D', 'Y'];
@@ -37,7 +36,7 @@ function initParticle(w: number, h: number): Particle {
   };
 }
 
-export default function LandingPage({ onPlayNow, onSignIn, onDebugMode }: LandingPageProps) {
+export default function LandingPage({ onPlayNow, onSignIn }: LandingPageProps) {
   const [visibleLetters, setVisibleLetters] = useState(0);
   const [pulseActive, setPulseActive] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -207,7 +206,7 @@ export default function LandingPage({ onPlayNow, onSignIn, onDebugMode }: Landin
                 <LogIn className="w-5 h-5" />
                 Sign In
               </span>
-              <span className="text-sm text-red-500/70">
+              <span className="text-sm text-red-400/90">
                 (to see less of the same crap)
               </span>
             </button>
@@ -219,12 +218,6 @@ export default function LandingPage({ onPlayNow, onSignIn, onDebugMode }: Landin
         <div className="flex items-center gap-3 flex-wrap justify-center">
           <SfxVolumeControl />
         </div>
-        <button
-          onClick={onDebugMode}
-          className="px-4 py-1.5 bg-transparent text-white/15 hover:text-white/40 transition-colors active:scale-95 text-xs touch-manipulation"
-        >
-          Debug Mode
-        </button>
         <LegalLinks />
       </div>
 

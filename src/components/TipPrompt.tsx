@@ -49,7 +49,7 @@ export default function TipPrompt({ onOpenTipJar, onDismiss }: TipPromptProps) {
           <span className="text-sm font-semibold text-red-300 leading-tight whitespace-nowrap">
             Enjoying Rowdy?
           </span>
-          <span className="text-xs text-red-400/60 leading-tight whitespace-nowrap">
+          <span className="text-xs text-red-400/90 leading-tight whitespace-nowrap">
             Buy us a coffee to keep it going
           </span>
         </div>
@@ -64,7 +64,7 @@ export default function TipPrompt({ onOpenTipJar, onDismiss }: TipPromptProps) {
 
         <button
           onClick={handleDismiss}
-          className="flex-shrink-0 text-red-400/40 hover:text-red-400/70 transition-colors touch-manipulation -ml-1"
+          className="flex-shrink-0 text-red-400/90 hover:text-red-400/70 transition-colors touch-manipulation -ml-1"
           aria-label="Dismiss"
         >
           <X className="w-4 h-4" />

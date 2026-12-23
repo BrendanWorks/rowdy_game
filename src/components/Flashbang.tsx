@@ -260,11 +260,11 @@ const Flashbang = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete
             className="border border-cyan-400/30 rounded-2xl p-6 mb-4"
             style={{ background: "rgba(0,255,255,0.04)", boxShadow: "0 0 30px rgba(0,255,255,0.08)" }}
           >
-            <p className="text-white/50 text-xs uppercase tracking-widest mb-2">Final Score</p>
+            <p className="text-white/70 text-xs uppercase tracking-widest mb-2">Final Score</p>
             <p className="text-6xl font-black text-yellow-400" style={{ textShadow: "0 0 30px #fbbf24" }}>
               {scoreRef.current}
             </p>
-            <p className="text-white/30 text-sm mt-2">out of {MAX_SCORE}</p>
+            <p className="text-white/70 text-sm mt-2">out of {MAX_SCORE}</p>
           </div>
         </div>
       </div>
@@ -279,7 +279,7 @@ const Flashbang = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete
       {/* Header */}
       <div className="flex items-center justify-between px-4 pt-2 pb-1 flex-shrink-0">
         <div className="flex flex-col items-start min-w-[60px]">
-          <span className="text-white/40 text-xs uppercase tracking-widest leading-none mb-0.5">Score</span>
+          <span className="text-white/70 text-xs uppercase tracking-widest leading-none mb-0.5">Score</span>
           <span
             className="text-yellow-400 text-2xl font-black leading-none"
             style={{ textShadow: "0 0 12px #fbbf24" }}
@@ -298,7 +298,7 @@ const Flashbang = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete
           </h1>
         </div>
 
-        <span className="text-white/40 text-xs tracking-wider uppercase min-w-[60px] text-right">
+        <span className="text-white/70 text-xs tracking-wider uppercase min-w-[60px] text-right">
           {round + 1}/{TOTAL_ROUNDS}
         </span>
       </div>
@@ -357,7 +357,7 @@ const Flashbang = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete
               >
                 {roundScore === MAX_RAW ? "Perfect!" : roundScore > 0 ? "Nice!" : "Miss!"}
               </p>
-              <p className="text-white/50 text-lg font-bold">+{Math.round((roundScore / MAX_RAW) * (MAX_SCORE / TOTAL_ROUNDS))}</p>
+              <p className="text-white/70 text-lg font-bold">+{Math.round((roundScore / MAX_RAW) * (MAX_SCORE / TOTAL_ROUNDS))}</p>
             </div>
           )}
         </div>
@@ -395,7 +395,7 @@ const Flashbang = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete
               style={{
                 background: canSubmit ? "rgba(0,255,255,0.12)" : "rgba(255,255,255,0.04)",
                 border: `1.5px solid ${canSubmit ? "#22d3ee" : "rgba(255,255,255,0.15)"}`,
-                color: canSubmit ? "#22d3ee" : "rgba(255,255,255,0.3)",
+                color: canSubmit ? "#22d3ee" : "rgba(255,255,255,0.6)",
                 boxShadow: canSubmit ? "0 0 16px rgba(0,255,255,0.2)" : "none",
                 cursor: canSubmit ? "pointer" : "default",
               }}
@@ -412,12 +412,12 @@ const Flashbang = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete
       {/* Bottom hint */}
       <div className="px-4 pb-4 flex-shrink-0 text-center min-h-[24px]">
         {phase === "recall" && (
-          <p className="text-white/25 text-xs tracking-widest uppercase">
+          <p className="text-white/70 text-xs tracking-widest uppercase">
             Tap the {config.litCount} tiles that lit up
           </p>
         )}
         {phase === "flash" && (
-          <p className="text-white/20 text-xs tracking-widest uppercase">
+          <p className="text-white/70 text-xs tracking-widest uppercase">
             Watch carefully
           </p>
         )}

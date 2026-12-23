@@ -188,7 +188,7 @@ export default function TipJar({ onClose }: TipJarProps) {
         <div className="relative p-6">
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-red-400/60 hover:text-red-400 transition-colors touch-manipulation"
+            className="absolute top-4 right-4 text-red-400/90 hover:text-red-400 transition-colors touch-manipulation"
           >
             <X className="w-5 h-5" />
           </button>
@@ -233,7 +233,7 @@ export default function TipJar({ onClose }: TipJarProps) {
                     className={`flex flex-col items-center justify-center py-3 px-2 rounded-xl border-2 transition-all active:scale-95 touch-manipulation ${
                       selectedAmount === tip.amount
                         ? 'border-red-500 bg-red-500/15 text-red-400'
-                        : 'border-red-500/25 bg-transparent text-red-400/60 hover:border-red-500/50'
+                        : 'border-red-500/25 bg-transparent text-red-400/90 hover:border-red-500/50'
                     }`}
                     style={selectedAmount === tip.amount ? { boxShadow: '0 0 14px rgba(239,68,68,0.2)' } : {}}
                   >
@@ -257,7 +257,7 @@ export default function TipJar({ onClose }: TipJarProps) {
               {status === 'loading' && (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
                   <Loader2 className="w-8 h-8 text-red-400 animate-spin" />
-                  <p className="text-sm text-red-400/60">Setting up payment...</p>
+                  <p className="text-sm text-red-400/90">Setting up payment...</p>
                 </div>
               )}
 
@@ -314,7 +314,7 @@ export default function TipJar({ onClose }: TipJarProps) {
                 </div>
               )}
 
-              <p className="text-center text-xs text-red-500/40 mt-4">
+              <p className="text-center text-xs text-red-400/90 mt-4">
                 Secured by Stripe. No card data touches our servers.
               </p>
             </>

@@ -314,7 +314,7 @@ const FakeOut = forwardRef((props: FakeOutProps, ref) => {
               <p className="text-cyan-300 text-xs mt-1">{lastResult.message}</p>
             </div>
           ) : (
-            <p className="text-cyan-400/20 font-black text-center" style={{ fontSize: 'clamp(1.4rem, 7vw, 2rem)' }}>
+            <p className="text-cyan-400/60 font-black text-center" style={{ fontSize: 'clamp(1.4rem, 7vw, 2rem)' }}>
               Real or Fake?
             </p>
           )}
@@ -372,7 +372,7 @@ const FakeOut = forwardRef((props: FakeOutProps, ref) => {
         </div>
 
         {/* Footer Stats */}
-        <div className="text-[8px] sm:text-[9px] text-cyan-600 uppercase tracking-widest">
+        <div className="text-[11px] text-cyan-400/80 uppercase tracking-widest">
           <span>Image {currentIndex + 1}/{puzzles.length}</span>
           {currentIndex > 0 && (
             <span className="ml-2">
