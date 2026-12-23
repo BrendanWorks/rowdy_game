@@ -46,13 +46,15 @@ interface ReturningUserScreenProps {
   onLogout: () => void;
   /** Left out for players who can't use Debug Mode */
   onDebugMode?: () => void;
+  /** They just signed in and have no name yet */
+  askForName: boolean;
 }
 
 const LETTERS = ['R', 'O', 'W', 'D', 'Y'];
 
 function ReturningUserScreen({
   session, userStats,
-  onPlay, onLogout, onDebugMode,
+  onPlay, onLogout, onDebugMode, askForName,
 }: ReturningUserScreenProps) {
   const [visibleLetters, setVisibleLetters] = useState(0);
   const [pulseActive, setPulseActive] = useState(false);
@@ -153,7 +155,12 @@ function ReturningUserScreen({
             </p>
             {playerName !== undefined && (
               <div className="mt-2">
-                <PlayerNameEditor userId={userId} name={playerName} onSaved={setPlayerName} />
+                <PlayerNameEditor
+                  userId={userId}
+                  name={playerName}
+                  onSaved={setPlayerName}
+                  startOpen={askForName && !playerName}
+                />
               </div>
             )}
           </div>
@@ -246,6 +253,7 @@ export default function App() {
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<number | null>(null);
   const [sessionKey, setSessionKey] = useState(0);
   const [autoStartAfterLogin, setAutoStartAfterLogin] = useState(false);
+  const [askForName, setAskForName] = useState(false);
   const userStats = useUserStats(session?.user?.id);
   const audioReadyRef = useRef(false);
   const selectedPlaylistIdRef = useRef<number | null>(null);
@@ -326,6 +334,7 @@ export default function App() {
         analytics.signedOut();
         setSelectedPlaylistId(null);
         setAutoStartAfterLogin(false);
+        setAskForName(false);
       }
 
       if (!googleSignIn) setLoading(false);
@@ -380,8 +389,12 @@ export default function App() {
         const userId = session.user.id;
         // Save first: the next level depends on the last one saved
         savePendingScore(userId)
-          .then(() => getNextPlaylistForUser(userId))
-          .then(nextId => setSelectedPlaylistId(nextId));
+          .then(() => getPlayerName(userId).catch(() => undefined))
+          .then(async name => {
+            // New players stay on the home screen to pick a leaderboard name
+            if (name === null) setAskForName(true);
+            else setSelectedPlaylistId(await getNextPlaylistForUser(userId));
+          });
       } else {
         setSelectedPlaylistId(anonymousSessionManager.getCurrentPlaylistId());
       }
@@ -407,6 +420,7 @@ export default function App() {
   }, []);
 
   const handlePlayGames = useCallback(async () => {
+    setAskForName(false);
     trackPageView('/game-session');
     const currentSession = (await supabase.auth.getSession()).data.session;
     if (currentSession?.user?.id) {
@@ -498,5 +512,6 @@ export default function App() {
     onPlay={handlePlayGames}
     onLogout={handleLogout}
     onDebugMode={canDebug ? handleDebugMode : undefined}
+    askForName={askForName}
   />;
 }

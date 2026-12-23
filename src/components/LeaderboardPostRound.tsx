@@ -155,8 +155,6 @@ function GuestRow({ rank, score }: { rank: number | null; score: number }) {
   );
 }
 
-const AUTO_ADVANCE_INITIAL_MS = 10000;
-const AUTO_ADVANCE_RESET_MS = 5000;
 
 export default function LeaderboardPostRound({
   currentUserId,
@@ -170,7 +168,11 @@ export default function LeaderboardPostRound({
   const [isLoading, setIsLoading] = useState(true);
   const [visible, setVisible] = useState(false);
   const cache = useRef<{ entries: LeaderboardEntry[]; playerRank: number | null } | null>(null);
-  const autoAdvanceTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -179,7 +181,6 @@ export default function LeaderboardPostRound({
       setEntries(cache.current.entries);
       setPlayerRank(cache.current.playerRank);
       setIsLoading(false);
-      setTimeout(() => setVisible(true), 50);
       return;
     }
 
@@ -241,7 +242,6 @@ export default function LeaderboardPostRound({
       } finally {
         if (!cancelled) {
           setIsLoading(false);
-          setTimeout(() => setVisible(true), 60);
         }
       }
     };
@@ -249,42 +249,6 @@ export default function LeaderboardPostRound({
     load();
     return () => { cancelled = true; };
   }, [playerScore, playlistId]);
-
-  const onContinueRef = useRef(onContinue);
-  useEffect(() => { onContinueRef.current = onContinue; }, [onContinue]);
-
-  useEffect(() => {
-    const hasInteracted = { value: false };
-
-    const scheduleAdvance = (delay: number) => {
-      if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
-      autoAdvanceTimerRef.current = window.setTimeout(() => {
-        onContinueRef.current();
-      }, delay);
-    };
-
-    const resetTimer = () => {
-      hasInteracted.value = true;
-      scheduleAdvance(AUTO_ADVANCE_RESET_MS);
-    };
-
-    scheduleAdvance(AUTO_ADVANCE_INITIAL_MS);
-
-    window.addEventListener('touchstart', resetTimer, { passive: true });
-    window.addEventListener('touchmove', resetTimer, { passive: true });
-    window.addEventListener('scroll', resetTimer, { passive: true, capture: true });
-    window.addEventListener('mousemove', resetTimer, { passive: true });
-    window.addEventListener('click', resetTimer, { passive: true });
-
-    return () => {
-      if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
-      window.removeEventListener('touchstart', resetTimer);
-      window.removeEventListener('touchmove', resetTimer);
-      window.removeEventListener('scroll', resetTimer, { capture: true });
-      window.removeEventListener('mousemove', resetTimer);
-      window.removeEventListener('click', resetTimer);
-    };
-  }, []);
 
   const playerInList = currentUserId
     ? entries.some(e => e.user_id === currentUserId)
@@ -420,8 +384,7 @@ export default function LeaderboardPostRound({
 
           <button
             onClick={onContinue}
-            disabled={isLoading}
-            className="w-full py-4 px-6 font-black uppercase tracking-widest text-base sm:text-lg rounded-xl transition-all duration-150 active:scale-95 touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full py-4 px-6 font-black uppercase tracking-widest text-base sm:text-lg rounded-xl transition-all duration-150 active:scale-95 touch-manipulation"
             style={{
               background: 'transparent',
               border: '2px solid #00ffff',
