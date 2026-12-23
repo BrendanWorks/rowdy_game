@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Play, LogIn } from 'lucide-react';
 import SfxVolumeControl from './SfxVolumeControl';
 import LegalLinks from './LegalLinks';
+import TipLink from './TipLink';
 
 interface LandingPageProps {
   onPlayNow: () => void;
@@ -218,6 +219,7 @@ export default function LandingPage({ onPlayNow, onSignIn }: LandingPageProps) {
         <div className="flex items-center gap-3 flex-wrap justify-center">
           <SfxVolumeControl />
         </div>
+        <TipLink />
         <LegalLinks />
       </div>
 

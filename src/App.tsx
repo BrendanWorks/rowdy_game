@@ -14,6 +14,7 @@ import DebugMode from './components/DebugMode';
 import SfxVolumeControl from './components/SfxVolumeControl';
 import PlayerNameEditor from './components/PlayerNameEditor';
 import LegalLinks from './components/LegalLinks';
+import TipLink from './components/TipLink';
 import { getPlayerName } from './lib/playerName';
 import { finishGoogleSignIn } from './lib/googleSignIn';
 import { savePendingScore } from './lib/pendingScore';
@@ -221,6 +222,7 @@ function ReturningUserScreen({
               Debug Mode
             </button>
           )}
+          <TipLink />
           <LegalLinks />
         </div>
 
