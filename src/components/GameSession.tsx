@@ -57,7 +57,7 @@ const Pivot = lazyGame(() => import('./Pivot'));
 const Debris = lazyGame(() => import('./Debris'));
 const ZenGravity = lazyGame(() => import('./ZenGravity'));
 const Pop = lazyGame(() => import('./Pop'));
-const UpYours = lazyGame(() => import('./UpYours'));
+const Bounce = lazyGame(() => import('./Bounce'));
 import AuthModal from './AuthModal';
 import ErrorBoundary from './ErrorBoundary';
 import LeaderboardPostRound from './LeaderboardPostRound';
@@ -106,7 +106,7 @@ const GAME_REGISTRY: GameConfig[] = [
   // game instead of the one the round specifies.
   { id: 'zen-gravity',               name: 'Balls',            component: ZenGravity,      duration: 60,  instructions: 'Tilt and guide the ball - keep it alive!' },
   { id: 'word-rescue',               name: 'Pop',              component: Pop,             duration: 60,  instructions: 'Pop the letters to build words before time runs out!' },
-  { id: 'up-yours',                  name: 'UpYours',          component: UpYours,         duration: 120, instructions: 'Keep it going up - do not let it drop!' },
+  { id: 'up-yours',                  name: 'Bounce',           component: Bounce,          duration: 120, instructions: 'Keep it going up - do not let it drop!' },
 ];
 
 const AVAILABLE_GAMES = GAME_REGISTRY;
@@ -816,6 +816,10 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         normalizedScore = scoringSystem.superlative(rawScore, maxScore);
         break;
 
+      case 'up-yours':
+        normalizedScore = scoringSystem.bounce(rawScore);
+        break;
+
       case 'flashbang':
         normalizedScore = scoringSystem.superlative(rawScore, maxScore);
         break;
@@ -834,8 +838,8 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     // Apply perfect score bonus FIRST (before time bonus) for content puzzles with 100% accuracy
     normalizedScore = applyPerfectScoreBonus(normalizedScore);
 
-    // Apply time bonus if there's time remaining (but NOT for Snake, Gravity Ball, or Word Surge)
-    if (timeRemaining > 0 && currentGame.duration > 0 && currentGame.id !== 'snake' && currentGame.id !== 'gravity-ball' && currentGame.id !== 'word-rescue' && currentGame.id !== 'debris') {
+    // Apply time bonus if there's time remaining (but NOT for Snake, Gravity Ball, Word Surge, or Bounce)
+    if (timeRemaining > 0 && currentGame.duration > 0 && currentGame.id !== 'snake' && currentGame.id !== 'gravity-ball' && currentGame.id !== 'word-rescue' && currentGame.id !== 'debris' && currentGame.id !== 'up-yours') {
       normalizedScore = applyTimeBonus(normalizedScore, timeRemaining, currentGame.duration);
     }
 

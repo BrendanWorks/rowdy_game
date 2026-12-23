@@ -46,13 +46,13 @@ interface Star {
   brightness: number;
 }
 
-interface UpYoursProps {
+interface BounceProps {
   onComplete?: (score: number, maxScore: number, timeRemaining?: number) => void;
   timeRemaining?: number;
   duration?: number;
 }
 
-const UpYours = forwardRef<any, UpYoursProps>((props, ref) => {
+const Bounce = forwardRef<any, BounceProps>((props, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [gameState, setGameState] = useState<'idle' | 'countdown' | 'playing' | 'gameOver'>('idle');
   const [countdown, setCountdown] = useState(3);
@@ -72,6 +72,7 @@ const UpYours = forwardRef<any, UpYoursProps>((props, ref) => {
   const starsRef = useRef<Star[]>([]);
   const tiltRef = useRef(0);
   const scoreRef = useRef(0);
+  const exactScoreRef = useRef(0);
   const livesRef = useRef(3);
   const comboRef = useRef(0);
   const comboTimerRef = useRef(0);
@@ -190,6 +191,7 @@ const UpYours = forwardRef<any, UpYoursProps>((props, ref) => {
 
     if (isNewGame) {
       scoreRef.current = 0;
+      exactScoreRef.current = 0;
       setScore(0);
       livesRef.current = 3;
       setDisplayLives(3);
@@ -410,7 +412,10 @@ const UpYours = forwardRef<any, UpYoursProps>((props, ref) => {
         });
 
         const comboMultiplier = 1 + comboRef.current * 0.1;
-        scoreRef.current = Math.min(MAX_SCORE, scoreRef.current + Math.floor((offset / 10) * comboMultiplier));
+        // Keep the fractions: most frames climb less than a metre, and rounding
+        // each one down used to lose nearly all of a slow climb
+        exactScoreRef.current += (offset / 10) * comboMultiplier;
+        scoreRef.current = Math.min(MAX_SCORE, Math.floor(exactScoreRef.current));
         setScore(scoreRef.current);
       }
 
@@ -663,4 +668,4 @@ const UpYours = forwardRef<any, UpYoursProps>((props, ref) => {
   );
 });
 
-export default UpYours;
+export default Bounce;
