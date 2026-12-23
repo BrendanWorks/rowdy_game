@@ -259,6 +259,20 @@ export const scoringSystem = {
     };
   },
 
+  // Bounce: 1000m = 100, on a curve so early climbing pays well
+  // (100m = 32, 250m = 50, 500m = 71) - NO TIME BONUS, or crashing early would pay
+  bounce: (altitude: number): GameScore => {
+    const normalized = Math.min(100, Math.sqrt(Math.max(0, altitude) / 1000) * 100);
+    return {
+      gameId: 'up-yours',
+      gameName: 'Bounce',
+      rawScore: altitude,
+      normalizedScore: normalized,
+      grade: getGrade(normalized),
+      breakdown: `${altitude}m`
+    };
+  },
+
   // Debris: 40000 points = 100 - NO TIME BONUS
   debris: (score: number): GameScore => {
     const normalized = Math.min(100, (score / 40000) * 100);
