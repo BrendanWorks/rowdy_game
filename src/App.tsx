@@ -14,6 +14,7 @@ import SfxVolumeControl from './components/SfxVolumeControl';
 import PlayerNameEditor from './components/PlayerNameEditor';
 import { getPlayerName } from './lib/playerName';
 import { finishGoogleSignIn } from './lib/googleSignIn';
+import { savePendingScore } from './lib/pendingScore';
 import ErrorBoundary from './components/ErrorBoundary';
 import { useUserStats } from './hooks/useUserStats';
 
@@ -368,9 +369,11 @@ export default function App() {
     if (session && autoStartAfterLogin) {
       setAutoStartAfterLogin(false);
       if (session.user?.id) {
-        getNextPlaylistForUser(session.user.id).then(nextId => {
-          setSelectedPlaylistId(nextId);
-        });
+        const userId = session.user.id;
+        // Save first: the next level depends on the last one saved
+        savePendingScore(userId)
+          .then(() => getNextPlaylistForUser(userId))
+          .then(nextId => setSelectedPlaylistId(nextId));
       } else {
         setSelectedPlaylistId(anonymousSessionManager.getCurrentPlaylistId());
       }
