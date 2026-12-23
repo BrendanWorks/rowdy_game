@@ -1,17 +1,24 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { MAX_NAME_LENGTH, savePlayerName } from '../lib/playerName';
 
 interface PlayerNameEditorProps {
   userId: string;
   name: string | null;
   onSaved: (name: string) => void;
+  /** Open the form without waiting for a tap */
+  startOpen?: boolean;
 }
 
-export default function PlayerNameEditor({ userId, name, onSaved }: PlayerNameEditorProps) {
+export default function PlayerNameEditor({ userId, name, onSaved, startOpen }: PlayerNameEditorProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Leaves alone anything they've already typed
+  useEffect(() => {
+    if (startOpen) setEditing(true);
+  }, [startOpen]);
 
   if (!editing) {
     return (
