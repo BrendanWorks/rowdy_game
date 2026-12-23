@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, forwardRef, useImperativeHandle, useCallba
 import { GameHandle } from '../lib/gameTypes';
 import { audioManager } from '../lib/audioManager';
 import { RoundCountdown } from './RoundCountdown';
+import { useElementSize } from '../hooks/useElementSize';
 
 interface Position { x: number; y: number; }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; }
@@ -562,6 +563,12 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
   }, [audioLoaded, gameStarted, isGameOver]);
 
   // Screen shake cleanup
+  // Leave room for the padding (32) and the arrow buttons (120)
+  const { ref: playAreaRef, size: playArea } = useElementSize<HTMLDivElement>();
+  const boardSize = playArea
+    ? Math.max(160, Math.min(340, playArea.width - 32, playArea.height - 152))
+    : 'min(340px, calc(100vw - 32px))';
+
   useEffect(() => {
     if (screenShake > 0) {
       const t = setTimeout(() => setScreenShake(s => Math.max(0, s - 1)), 45);
@@ -589,12 +596,12 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center p-4">
+      <div ref={playAreaRef} className="flex-1 min-h-0 flex flex-col items-center justify-center p-4">
         <div
-          className="relative border-4 border-green-900 rounded-2xl overflow-hidden bg-black"
+          className="relative flex-shrink-0 border-4 border-green-900 rounded-2xl overflow-hidden bg-black"
           style={{
-            width: 'min(340px, calc(100vw - 32px))',
-            height: 'min(340px, calc(100vw - 32px))',
+            width: boardSize,
+            height: boardSize,
             transform: `translate(${(Math.random() - 0.5) * screenShake * 1.6}px, ${(Math.random() - 0.5) * screenShake * 1.6}px)`,
             boxShadow: '0 0 50px rgba(0,0,0,0.6)'
           }}

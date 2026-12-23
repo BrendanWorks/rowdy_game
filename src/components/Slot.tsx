@@ -169,7 +169,7 @@ const Slot = forwardRef<GameHandle, GameProps>(function Slot(
     if (filledBlanks.length !== currentPuzzle.metadata.blanks.length || filledBlanks.length === 0) return;
 
     const hiddenLetters = currentPuzzle.metadata.blanks.map(pos => currentPuzzle.correct_answer[pos]);
-    const isCorrect = [...hiddenLetters].sort().join('') === [...filledBlanks].sort().join('');
+    const isCorrect = hiddenLetters.join('') === filledBlanks.join('');
 
     if (isCorrect) {
       audioManager.play('global-win');
