@@ -55,6 +55,7 @@ interface BounceProps {
 
 const Bounce = forwardRef<any, BounceProps>((props, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const playAreaRef = useRef<HTMLDivElement>(null);
   const [gameState, setGameState] = useState<'idle' | 'countdown' | 'playing' | 'gameOver'>('idle');
   const [countdown, setCountdown] = useState(3);
   const [score, setScore] = useState(0);
@@ -65,7 +66,7 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
     magnet: number;
     slowmo: number;
   }>({ shield: 0, magnet: 0, slowmo: 0 });
-  const [permissionError, setPermissionError] = useState(false);
+  const [showTouchHint, setShowTouchHint] = useState(false);
 
   const ballRef = useRef({ x: 200, y: 0, vx: 0, vy: 0, trail: [] as any[] });
   const platformsRef = useRef<Platform[]>([]);
@@ -227,12 +228,12 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
   const startSequence = async () => {
     if (typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
       try {
+        // Start whatever the answer is: without tilt, the player can still
+        // steer by touch or keyboard
         const permission = await (DeviceOrientationEvent as any).requestPermission();
-        if (permission !== 'granted') {
-          setPermissionError(true);
-          return;
-        }
+        if (permission !== 'granted') setShowTouchHint(true);
       } catch {
+        setShowTouchHint(true);
       }
     }
     resetBall(true);
@@ -256,17 +257,19 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
   }, [gameState]);
 
   useEffect(() => {
-    const handleOrientation = (e: DeviceOrientationEvent) => {
-      if (e.gamma !== null) {
-        tiltRef.current = Math.max(-1, Math.min(1, e.gamma / 30));
-      }
-    };
-    window.addEventListener('deviceorientation', handleOrientation);
-    return () => window.removeEventListener('deviceorientation', handleOrientation);
-  }, []);
+    if (gameState !== 'playing' || !showTouchHint) return;
+    const timer = setTimeout(() => setShowTouchHint(false), 4000);
+    return () => clearTimeout(timer);
+  }, [gameState, showTouchHint]);
 
   useEffect(() => {
     const keys = { left: false, right: false };
+    const handleOrientation = (e: DeviceOrientationEvent) => {
+      // A held key or touch wins over tilt
+      if (e.gamma !== null && !keys.left && !keys.right) {
+        tiltRef.current = Math.max(-1, Math.min(1, e.gamma / 30));
+      }
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
@@ -280,9 +283,43 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
       else if (keys.right && !keys.left) tiltRef.current = Math.min(1, tiltRef.current + 0.08);
       else tiltRef.current = tiltRef.current * 0.85;
     }, 16);
+
+    // Hold the left or right half of the play area to steer
+    const playArea = playAreaRef.current;
+    let steeringPointer: number | null = null;
+    const steer = (e: PointerEvent) => {
+      if (!playArea) return;
+      const rect = playArea.getBoundingClientRect();
+      keys.left = e.clientX < rect.left + rect.width / 2;
+      keys.right = !keys.left;
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      steeringPointer = e.pointerId;
+      steer(e);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerId === steeringPointer) steer(e);
+    };
+    const onPointerEnd = (e: PointerEvent) => {
+      if (e.pointerId !== steeringPointer) return;
+      steeringPointer = null;
+      keys.left = false;
+      keys.right = false;
+    };
+
+    window.addEventListener('deviceorientation', handleOrientation);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    playArea?.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerEnd);
     return () => {
+      window.removeEventListener('deviceorientation', handleOrientation);
+      playArea?.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       clearInterval(tick);
@@ -592,7 +629,7 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
       </div>
 
       {/* Canvas container — scales to fill remaining height */}
-      <div className="relative flex-1 flex items-center justify-center min-h-0 w-full">
+      <div ref={playAreaRef} className="relative flex-1 flex items-center justify-center min-h-0 w-full select-none">
         <canvas
           ref={canvasRef}
           width={CANVAS_WIDTH}
@@ -618,7 +655,7 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
               </h1>
               <div className="w-16 h-0.5 bg-cyan-400 mx-auto mb-4" style={{ boxShadow: '0 0 8px #00ffff' }} />
               <p className="text-white/40 text-xs font-bold uppercase tracking-widest leading-relaxed">
-                Tilt or ← → keys to steer<br />Climb forever · Don't fall
+                Tilt, hold left or right, or use ← →<br />Climb forever · Don't fall
               </p>
             </div>
 
@@ -637,17 +674,23 @@ const Bounce = forwardRef<any, BounceProps>((props, ref) => {
             </div>
 
             <button
-              onClick={() => { setPermissionError(false); audioManager.initialize(); startSequence(); }}
+              onClick={() => { audioManager.initialize(); startSequence(); }}
               className="px-12 py-4 border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400 hover:text-black font-bold transition-all rounded-full uppercase tracking-widest text-sm active:scale-95"
               style={{ boxShadow: '0 0 20px rgba(0,255,255,0.3)' }}
             >
               Initialize
             </button>
-            {permissionError && (
-              <p className="text-red-400 text-xs text-center max-w-[200px]">
-                Gyroscope access is required. Please allow motion permission and try again.
-              </p>
-            )}
+          </div>
+        )}
+
+        {(gameState === 'countdown' || gameState === 'playing') && showTouchHint && (
+          <div className="absolute inset-x-0 top-1/4 z-10 flex justify-center px-4 pointer-events-none">
+            <p
+              className="px-4 py-3 bg-black/80 border-2 border-cyan-400 rounded-lg text-cyan-300 text-sm font-bold text-center"
+              style={{ boxShadow: '0 0 20px rgba(0,255,255,0.4)' }}
+            >
+              Hold left or right to steer
+            </p>
           </div>
         )}
 
