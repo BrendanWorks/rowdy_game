@@ -73,6 +73,8 @@ interface CelebrationScreenProps {
   totalSessionScore: number;
   maxSessionScore: number;
   onPlayAgain: () => void;
+  /** Don't move on by itself, because the sign-in pop-up is open on top */
+  stayOpen?: boolean;
   totalRounds?: number;
   levelName?: string;
   levelNumber?: number;
@@ -81,6 +83,7 @@ interface CelebrationScreenProps {
 export default function CelebrationScreen({
   roundScores,
   onPlayAgain,
+  stayOpen = false,
   levelNumber,
 }: CelebrationScreenProps) {
   const [visibleTiles, setVisibleTiles] = useState<number>(0);
@@ -285,11 +288,12 @@ export default function CelebrationScreen({
   }, []);
 
   useEffect(() => {
+    if (stayOpen) return;
     const t = setTimeout(() => {
       onPlayAgain();
     }, AUTO_ADVANCE_DELAY_MS);
     return () => clearTimeout(t);
-  }, [onPlayAgain]);
+  }, [onPlayAgain, stayOpen]);
 
   const dialRadius = 80;
   const circumference = 2 * Math.PI * dialRadius;

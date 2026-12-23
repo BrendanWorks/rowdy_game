@@ -35,6 +35,16 @@ function getClient(): SupabaseClient {
   return _supabase;
 }
 
+/** The player already signed in on this device when the page opened, if any */
+export function getStoredUserId(): string | null {
+  try {
+    const project = new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0];
+    return JSON.parse(localStorage.getItem(`sb-${project}-auth-token`) ?? 'null')?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export const supabase = new Proxy({} as SupabaseClient, {
   get(_target, prop) {
     return (getClient() as any)[prop];
