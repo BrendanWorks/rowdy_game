@@ -32,6 +32,15 @@ interface Puzzle {
   items: RankItem[];
 }
 
+const MAX_ITEMS = 4;
+
+// Longer puzzles drop the extra items; the rest keep their true order
+const pickItems = (items: RankItem[]): RankItem[] =>
+  items
+    .slice(0, MAX_ITEMS)
+    .sort((a, b) => a.correct_position - b.correct_position)
+    .map((item, idx) => ({ ...item, correct_position: idx + 1 }));
+
 const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [items, setItems] = useState<RankItem[]>([]);
@@ -129,7 +138,6 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
   const fetchPuzzle = async () => {
     try {
       setGameState('loading');
-      const MAX_ITEMS = 4;
 
       // Check if rankingPuzzleId is provided (playlist mode)
       if (props.rankingPuzzleId) {
@@ -155,14 +163,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
           return;
         }
 
-        let items = itemsData || [];
-        if (items.length > MAX_ITEMS) {
-          items = items.slice(0, MAX_ITEMS);
-          items = items.map((item, idx) => ({
-            ...item,
-            correct_position: idx + 1
-          }));
-        }
+        const items = pickItems(itemsData || []);
 
         const loadedPuzzle = { ...puzzleData, items };
 
@@ -170,7 +171,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
         itemCountRef.current = loadedPuzzle.items.length;
 
         if (loadedPuzzle.items.length > 0) {
-          const shuffled = shuffleArray([...loadedPuzzle.items]);
+          const shuffled = shuffleOutOfOrder(loadedPuzzle.items);
           setItems(shuffled);
         }
 
@@ -198,21 +199,14 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
           return;
         }
 
-        let items = itemsData || [];
-        if (items.length > MAX_ITEMS) {
-          items = items.slice(0, MAX_ITEMS);
-          items = items.map((item, idx) => ({
-            ...item,
-            correct_position: idx + 1
-          }));
-        }
+        const items = pickItems(itemsData || []);
 
         const loadedPuzzle = { ...data[0], items };
         setPuzzle(loadedPuzzle);
         itemCountRef.current = loadedPuzzle.items.length;
 
         if (loadedPuzzle.items.length > 0) {
-          const shuffled = shuffleArray([...loadedPuzzle.items]);
+          const shuffled = shuffleOutOfOrder(loadedPuzzle.items);
           setItems(shuffled);
         }
 
@@ -239,6 +233,15 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  };
+
+  // Start with every item in the wrong place, so an untouched list scores nothing
+  const shuffleOutOfOrder = (array: RankItem[]) => {
+    let shuffled: RankItem[] = shuffleArray(array);
+    for (let tries = 0; tries < 50 && shuffled.some((item, i) => item.correct_position === i + 1); tries++) {
+      shuffled = shuffleArray(array);
     }
     return shuffled;
   };
@@ -285,7 +288,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
     e.preventDefault();
   };
 
-  const handleTouchMove = (e: React.TouchEvent, _index: number) => {
+  const handleTouchMove = (e: React.TouchEvent) => {
     if (gameState !== 'playing' || dragState.draggedItemIndex === null) return;
     
     const touch = e.touches[0];
@@ -543,7 +546,7 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
                   WebkitUserSelect: 'none'
                 } as React.CSSProperties}
                 onTouchStart={(e) => handleTouchStart(e, index)}
-                onTouchMove={(e) => handleTouchMove(e, index)}
+                onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
                 ref={(el) => {
                   if (el && index === 0) {
@@ -697,5 +700,6 @@ const RankAndRoll = forwardRef<GameHandle, RankAndRollProps>((props, ref) => {
 });
 
 RankAndRoll.displayName = 'RankAndRoll';
+
 
 export default RankAndRoll;

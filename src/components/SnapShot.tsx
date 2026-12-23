@@ -2,8 +2,21 @@ import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 're
 import { Camera } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { audioManager } from '../lib/audioManager';
+import { useElementSize } from '../hooks/useElementSize';
 
 const MAX_SCORE = 1000;
+
+// Matches Tailwind's sm: sizes used in the layout below
+const isWideScreen = () => window.innerWidth >= 640;
+
+const PIECE_BORDER = 4;
+
+// The largest size that keeps every piece on one row, after the tray's own
+// padding and border, the gaps between pieces and each piece's border
+const getTrayPieceSize = (trayWidth: number, pieces: number) => {
+  const [padding, gap] = isWideScreen() ? [28, 12] : [20, 8];
+  return (trayWidth - padding - (pieces - 1) * gap) / pieces - PIECE_BORDER;
+};
 
 interface SnapShotPuzzle {
   id: number;
@@ -194,6 +207,11 @@ const SnapShot = forwardRef((props: any, ref) => {
     gameStateRef.current.canvasWidth = canvas.width;
     gameStateRef.current.canvasHeight = canvas.height;
     gameStateRef.current.pieceSize = gameStateRef.current.canvasWidth / gameStateRef.current.PUZZLE_COLS;
+    // emptySlots holds these same objects, so the drop targets move too
+    gameStateRef.current.puzzlePieces.forEach(piece => {
+      piece.destX = piece.correctCol * gameStateRef.current.pieceSize;
+      piece.destY = piece.correctRow * gameStateRef.current.pieceSize;
+    });
 
     if (isImageLoaded) {
       drawGame();
@@ -218,7 +236,7 @@ const SnapShot = forwardRef((props: any, ref) => {
 
     // Calculate piece size with a minimum of 60px
     let draggablePieceSize = Math.min(
-      (container.offsetWidth - (gameStateRef.current.draggablePieces.length - 1) * 16) / gameStateRef.current.draggablePieces.length,
+      getTrayPieceSize(container.offsetWidth, gameStateRef.current.NUM_DRAGGABLE_PIECES),
       gameStateRef.current.canvasWidth / gameStateRef.current.PUZZLE_COLS
     );
 
@@ -646,6 +664,25 @@ const SnapShot = forwardRef((props: any, ref) => {
     return () => cancelAnimationFrame(timer);
   }, [isImageLoaded]);
 
+  // Square board, as wide as the screen unless that would push the pieces or
+  // the reset button off the bottom
+  const { ref: layoutRef, size: layout } = useElementSize<HTMLDivElement>();
+  const boardSize = (() => {
+    if (!layout) return undefined;
+    const wide = isWideScreen();
+    const width = layout.width - (wide ? 24 : 16);
+    // Everything but the board and the pieces: padding, gaps, reset button
+    const room = layout.height - (wide ? 106 : 84) - PIECE_BORDER;
+    // Pieces match the board's squares, or are smaller if the tray is narrow
+    const trayPiece = Math.max(60, getTrayPieceSize(width, gameStateRef.current.NUM_DRAGGABLE_PIECES));
+    const fits = Math.max(room - trayPiece, room * 0.75);
+    return Math.floor(Math.max(160, Math.min(420, width, fits)));
+  })();
+
+  useEffect(() => {
+    handleResize();
+  }, [boardSize]);
+
   // Handle resize
   useEffect(() => {
     const handleResizeEvent = () => handleResize();
@@ -762,16 +799,16 @@ const SnapShot = forwardRef((props: any, ref) => {
   }
 
   return (
-    <div className="h-full bg-black flex flex-col p-2 sm:p-3" style={{ minHeight: 0 }}>
+    <div ref={layoutRef} className="h-full bg-black flex flex-col p-2 sm:p-3" style={{ minHeight: 0 }}>
 
-      {/* Puzzle Canvas — fixed square based on width only, never resizes with tray */}
+      {/* Puzzle Canvas — square, never resizes as the tray empties */}
       <div className="flex-shrink-0 flex justify-center mb-2">
         <div
           className="relative bg-black rounded-xl p-1.5 border-2 border-pink-400/40 w-full"
           style={{
             boxShadow: '0 0 20px rgba(236, 72, 153, 0.2)',
             aspectRatio: '1 / 1',
-            maxWidth: '420px',
+            maxWidth: boardSize ?? 420,
           }}
         >
           <canvas

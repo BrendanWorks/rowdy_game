@@ -1,7 +1,4 @@
-/**
- * Unified Scoring System for Game Box
- * Copy this entire file into your lib/ folder as: lib/scoringSystem.ts
- */
+/** Turns each game's raw score into a 0-100 score, with bonuses and grades. */
 
 export interface GameScore {
   gameId: string;
@@ -16,14 +13,14 @@ export interface GameScore {
   isBonusApplied?: boolean;
 }
 
-export interface SessionScore {
+interface SessionScore {
   totalScore: number;
   maxPossible: number;
   percentage: number;
 }
 
 const SCORE_LABELS = [
-  "Didn't Even Try!", // 0
+  "Zilch!", // 0
   "Poor!", // 1
   "Whoa There!", // 2
   "Weak Sauce!", // 3
@@ -229,31 +226,23 @@ export const scoringSystem = {
     };
   },
 
-  // SnapShot: 40 base + 60 speed bonus
-  snapshot: (completed: boolean, timeRemaining: number, totalTime: number = 60): GameScore => {
-    let normalized = 0;
-    let breakdown = '';
-
-    if (completed) {
-      // 40 base points for completion + up to 60 for speed
-      const basePoints = 40;
-      const speedBonus = (timeRemaining / totalTime) * 60;
-      normalized = basePoints + speedBonus;
-      breakdown = `Completed with ${Math.round(timeRemaining)}s remaining`;
-    } else {
-      // Partial credit for progress (up to 40 points max)
-      const timeUsed = totalTime - timeRemaining;
-      normalized = Math.min(40, (timeUsed / totalTime) * 40);
-      breakdown = `Incomplete after ${Math.round(timeUsed)}s`;
-    }
+  // Jigsaw: finishing earns 40 plus up to 60 for speed; an unfinished puzzle
+  // earns a share of the 40 for each piece placed
+  snapshot: (rawScore: number, maxScore: number, timeRemaining: number, totalTime: number = 60): GameScore => {
+    const placed = maxScore > 0 ? Math.min(1, rawScore / maxScore) : 0;
+    const completed = placed === 1;
+    const speedBonus = completed ? (timeRemaining / totalTime) * 60 : 0;
+    const normalized = Math.min(100, placed * 40 + speedBonus);
 
     return {
       gameId: 'snapshot',
-      gameName: 'SnapShot',
-      rawScore: completed ? 100 : 0,
-      normalizedScore: Math.min(100, normalized),
-      grade: getGrade(Math.min(100, normalized)),
-      breakdown
+      gameName: 'Jigsaw',
+      rawScore: Math.round(placed * 100),
+      normalizedScore: normalized,
+      grade: getGrade(normalized),
+      breakdown: completed
+        ? `Completed with ${Math.round(timeRemaining)}s remaining`
+        : `${Math.round(placed * 100)}% of pieces placed`
     };
   },
 
@@ -267,6 +256,20 @@ export const scoringSystem = {
       normalizedScore: normalized,
       grade: getGrade(normalized),
       breakdown: `${score} points`
+    };
+  },
+
+  // Bounce: 1000m = 100, on a curve so early climbing pays well
+  // (100m = 32, 250m = 50, 500m = 71) - NO TIME BONUS, or crashing early would pay
+  bounce: (altitude: number): GameScore => {
+    const normalized = Math.min(100, Math.sqrt(Math.max(0, altitude) / 1000) * 100);
+    return {
+      gameId: 'up-yours',
+      gameName: 'Bounce',
+      rawScore: altitude,
+      normalizedScore: normalized,
+      grade: getGrade(normalized),
+      breakdown: `${altitude}m`
     };
   },
 
@@ -293,32 +296,6 @@ export const scoringSystem = {
       normalizedScore: normalized,
       grade: getGrade(normalized),
       breakdown: `${altitude}m altitude`
-    };
-  },
-
-  // Gravity Maze: 5000 points = 100 (level progression + time bonuses) - NO TIME BONUS
-  gravityMaze: (score: number, level: number): GameScore => {
-    const normalized = Math.min(100, (score / 5000) * 100);
-    return {
-      gameId: 'gravity-maze',
-      gameName: 'Gravity Maze',
-      rawScore: score,
-      normalizedScore: normalized,
-      grade: getGrade(normalized),
-      breakdown: `${score} points (Level ${level})`
-    };
-  },
-
-  // Slope Rider: Soft cap at 100, ~50 at 300, ~75 at 600 - NO TIME BONUS
-  slopeRider: (rawScore: number): GameScore => {
-    const normalized = Math.atan(rawScore / 300) * (2 / Math.PI) * 100;
-    return {
-      gameId: 'slope-rider',
-      gameName: 'Slope Rider',
-      rawScore: rawScore,
-      normalizedScore: Math.round(normalized),
-      grade: getGrade(Math.round(normalized)),
-      breakdown: `Distance and coins: ${rawScore}`
     };
   },
 
@@ -391,7 +368,7 @@ export const getSessionGrade = (percentage: number): string => {
   return getGrade(percentage);
 };
 
-export const calculateTimeBonus = (
+const calculateTimeBonus = (
   normalizedScore: number,
   timeRemaining: number,
   totalDuration: number

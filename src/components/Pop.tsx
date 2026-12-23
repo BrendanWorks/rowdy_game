@@ -29,6 +29,34 @@ const TONE_CONFIG = {
 
 const PROFANITY_WORDS = ['fuck', 'shit', 'damn', 'ass', 'bitch', 'hell', 'cunt'];
 
+const LETTER_SIZE = 56;
+const MAX_PLAY_WIDTH = 668;
+
+const getPlayWidth = () => Math.min(window.innerWidth, MAX_PLAY_WIDTH);
+
+// Fewer letters on narrow screens, so there's room to tap each one
+const scaleToWidth = (count: number) => count * (getPlayWidth() / MAX_PLAY_WIDTH);
+
+// A letter's x runs from 0 (left edge) to 1 (right edge) of the play area.
+// Tries a few spots and keeps the one furthest from the other letters.
+const findSpot = (
+  others: { x: number; y: number }[],
+  randomY: () => number
+): { x: number; y: number } => {
+  const range = getPlayWidth() - LETTER_SIZE;
+  let best = { x: 0, y: 0 };
+  let bestGap = -1;
+  for (let i = 0; i < 20; i++) {
+    const spot = { x: Math.random(), y: randomY() };
+    const gap = Math.min(...others.map(o => Math.hypot((o.x - spot.x) * range, o.y - spot.y)), Infinity);
+    if (gap > bestGap) {
+      best = spot;
+      bestGap = gap;
+    }
+  }
+  return best;
+};
+
 const Pop = forwardRef<any, PopProps>((props, ref) => {
   const fallbackWords = new Set([
     'cat', 'dog', 'run', 'fun', 'sun', 'car', 'art', 'bat', 'hat', 'rat',
@@ -105,7 +133,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
           return true;
         }
       }
-    } catch (error) {
+    } catch {
     }
 
     return fallbackWords.has(cleanWord);
@@ -128,9 +156,11 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
   const [poppingLetters, setPoppingLetters] = useState<any[]>([]);
   const [selectedLetters, setSelectedLetters] = useState<any[]>([]);
   const [score, setScore] = useState(0);
+  // The timer reads the score from here, so it's never an old value
+  const scoreRef = useRef(0);
   const [, setLevel] = useState(1);
   const [gameSpeed, setGameSpeed] = useState(1800);
-  const [nextId, setNextId] = useState(0);
+  const nextIdRef = useRef(0);
   const [timeLeft, setTimeLeft] = useState(60);
   const [, setWordsFound] = useState<any[]>([]);
   const [isValidating, setIsValidating] = useState(false);
@@ -149,7 +179,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
 
   useImperativeHandle(ref, () => ({
     getGameScore: () => ({
-      score: score,
+      score: scoreRef.current,
       maxScore: MAX_SCORE
     }),
     onGameEnd: () => {
@@ -258,42 +288,26 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     return letterPool[Math.floor(Math.random() * letterPool.length)];
   };
 
-  const createLetters = useCallback(() => {
-    const newLetters = [];
-    const shouldCluster = Math.random() < 0.7;
-    const maxWidth = 650;
+  const addLetters = (current: any[]) => {
+    const isGroup = Math.random() < 0.7;
+    const size = isGroup
+      ? Math.floor(Math.random() * 3) + 3
+      : Math.random() < 0.6 ? 2 : 1;
+    // The random part rounds up or down, so the average stays right
+    const count = Math.floor(scaleToWidth(size) + Math.random());
 
-    if (shouldCluster) {
-      const clusterSize = Math.floor(Math.random() * 3) + 3;
-      const baseX = Math.random() * (maxWidth - 100) + 50;
-      const baseY = -70;
-
-      for (let i = 0; i < clusterSize; i++) {
-        newLetters.push({
-          id: nextId + i,
-          letter: getRandomLetter(),
-          x: Math.max(5, Math.min(maxWidth - 5, baseX + (Math.random() - 0.5) * 160)),
-          y: baseY - (i * 70) - (Math.random() * 40),
-          selected: false
-        });
-      }
-      setNextId(prev => prev + clusterSize);
-    } else {
-      const singleCount = Math.random() < 0.6 ? 2 : 1;
-      for (let i = 0; i < singleCount; i++) {
-        newLetters.push({
-          id: nextId + i,
-          letter: getRandomLetter(),
-          x: Math.random() * (maxWidth - 10) + 5,
-          y: -70 - (i * 80),
-          selected: false
-        });
-      }
-      setNextId(prev => prev + singleCount);
+    const letters = [...current];
+    for (let i = 0; i < count; i++) {
+      const y = isGroup ? -70 - (i * 70) - (Math.random() * 40) : -70 - (i * 80);
+      letters.push({
+        id: nextIdRef.current++,
+        letter: getRandomLetter(),
+        ...findSpot(letters, () => y),
+        selected: false
+      });
     }
-
-    return newLetters;
-  }, [nextId]);
+    return letters;
+  };
 
   useEffect(() => {
     if (gameState === 'playing' && !timerStarted && letters.length > 0) {
@@ -321,12 +335,11 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     if (gameState !== 'playing') return;
 
     const interval = setInterval(() => {
-      const newLetters = createLetters();
-      setLetters(prev => [...prev, ...newLetters]);
+      setLetters(addLetters);
     }, gameSpeed);
 
     return () => clearInterval(interval);
-  }, [gameState, gameSpeed, createLetters]);
+  }, [gameState, gameSpeed]);
 
   useEffect(() => {
     if (gameState !== 'playing') return;
@@ -470,13 +483,9 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
           showTime: Date.now()
         }]);
 
-        setScore(prev => {
-          const newScore = prev + wordScore;
-          if (props.onScoreUpdate) {
-            props.onScoreUpdate(newScore, MAX_SCORE);
-          }
-          return newScore;
-        });
+        scoreRef.current += wordScore;
+        setScore(scoreRef.current);
+        props.onScoreUpdate?.(scoreRef.current, MAX_SCORE);
         setWordsFound(prev => [...prev, { word, score: wordScore }]);
       } else {
         playSound('fail', 0.3);
@@ -499,6 +508,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     setGameState('playing');
     setPoppingLetters([]);
     setSelectedLetters([]);
+    scoreRef.current = 0;
     setScore(0);
     setLevel(1);
     setGameSpeed(1800);
@@ -510,33 +520,20 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
 
     const profanityWord = PROFANITY_WORDS[Math.floor(Math.random() * PROFANITY_WORDS.length)];
 
-    const initialLetters = [];
-    const screenHeight = 300;
-    const maxWidth = 650;
-    const topZoneHeight = screenHeight * 0.4;
-    const numInitialLetters = 28;
-
-    const profanityLetters = profanityWord.split('').map((letter, index) => ({
-      id: index,
-      letter: letter.toUpperCase(),
-      x: Math.random() * (maxWidth - 10) + 5,
-      y: Math.random() * (topZoneHeight + 100) - 70,
-      selected: false
-    }));
-
-    const fillerCount = numInitialLetters - profanityLetters.length;
-    const fillerLetters = Array.from({ length: fillerCount }, (_, index) => ({
-      id: profanityLetters.length + index,
-      letter: getRandomLetter(),
-      x: Math.random() * (maxWidth - 10) + 5,
-      y: Math.random() * (topZoneHeight + 100) - 70,
-      selected: false
-    }));
-
-    initialLetters.push(...profanityLetters, ...fillerLetters);
+    // The bonus word's letters are always there, among enough others to hide it
+    const count = Math.max(Math.round(scaleToWidth(28)), profanityWord.length + 8);
+    const initialLetters: any[] = [];
+    for (let i = 0; i < count; i++) {
+      initialLetters.push({
+        id: i,
+        letter: profanityWord[i]?.toUpperCase() ?? getRandomLetter(),
+        ...findSpot(initialLetters, () => Math.random() * 220 - 70),
+        selected: false
+      });
+    }
 
     setLetters(initialLetters);
-    setNextId(numInitialLetters);
+    nextIdRef.current = count;
     setTimeLeft(60);
 
     setTimeout(() => {
@@ -569,7 +566,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
       const response = await fetch(`https://www.purgomalum.com/service/containsprofanity?text=${word}`);
       const isProfanity = await response.text();
       return isProfanity === 'true';
-    } catch (error) {
+    } catch {
       return false;
     }
   };
@@ -656,7 +653,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
                 : 'bg-black/80 border-blue-400 text-blue-400 hover:scale-105'
             }`}
             style={{
-              left: `${letter.x}px`,
+              left: `calc(${letter.x} * (100% - ${LETTER_SIZE}px))`,
               top: `${letter.y}px`,
               boxShadow: letter.selected ? '0 0 20px #fbbf24' : THEME.shadow
             }}
@@ -676,7 +673,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
               key={`pop-${letter.id}`}
               className="absolute w-14 h-14 rounded-full flex items-center justify-center font-bold text-lg pointer-events-none bg-green-500/30 border-2 border-green-500 text-green-400"
               style={{
-                left: `${letter.x}px`,
+                left: `calc(${letter.x} * (100% - ${LETTER_SIZE}px))`,
                 top: `${letter.y}px`,
                 transform: `scale(${scale})`,
                 opacity: opacity,
@@ -704,7 +701,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
                   : 'text-green-400'
               }`}
               style={{
-                left: `${notification.x}px`,
+                left: `calc(${notification.x} * (100% - 80px))`,
                 top: `${notification.y - yOffset}px`,
                 opacity: opacity,
                 transition: 'none',

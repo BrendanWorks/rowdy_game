@@ -7,9 +7,11 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   onContinueAsGuest?: () => void;
+  /** Called just before leaving to sign in, while the score is still in memory */
+  onSignInStart?: () => void;
 }
 
-export default function AuthModal({ isOpen, onClose, onContinueAsGuest }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, onContinueAsGuest, onSignInStart }: AuthModalProps) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -22,6 +24,7 @@ export default function AuthModal({ isOpen, onClose, onContinueAsGuest }: AuthMo
     try {
       setError('');
       setLoading(true);
+      onSignInStart?.();
       await startGoogleSignIn();
     } catch (error: any) {
       setError(error.message);
@@ -34,6 +37,7 @@ export default function AuthModal({ isOpen, onClose, onContinueAsGuest }: AuthMo
     try {
       setError('');
       setLoading(true);
+      onSignInStart?.();
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {

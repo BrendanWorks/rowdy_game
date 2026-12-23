@@ -19,11 +19,10 @@ Playlists are themed (Booze, Junk Food, Silver Screen, etc.) and designed around
 | Layer | Tech |
 |---|---|
 | Frontend | React 18, TypeScript, Tailwind CSS, Framer Motion |
-| Build | Vite 5 |
+| Build | Vite 6 |
 | Backend | Supabase (PostgreSQL + Auth) |
 | Payments | Stripe |
 | Audio | Web Audio API |
-| Physics | Matter.js |
 | Analytics | Google Analytics 4 |
 | Hosting | Netlify |
 
@@ -64,7 +63,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=
 | Game | Timer | Format |
 |---|---|---|
 | Zooma | 45s | Identify a photo as it zooms out |
-| SnapShot | 30s | Drag puzzle pieces into position |
+| Jigsaw | 30s | Drag puzzle pieces into position |
 | Flashbang | 45s | Memorize tile pattern, tap it back |
 | Fake Out | 60s | Real photo or AI-generated? |
 | Tracer | 120s | Trace a shape from memory |
@@ -95,8 +94,8 @@ VITE_STRIPE_PUBLISHABLE_KEY=
 ```
 src/
 ├── components/         # Game components + GameSession registry
-├── hooks/              # useAuth, useUserStats, useQuizRound
-├── lib/                # supabase, audioManager, scoringSystem, analytics
+├── hooks/              # useUserStats
+├── lib/                # supabase, audioManager, scoringSystem, analytics, useQuizRound
 ├── context/            # OfflineContext
 └── utils/              # submissionQueue (batched score uploads)
 ```
@@ -188,7 +187,7 @@ npm run build   # dist/ ready for deploy
 
 ## Design System
 
-Dark neon arcade aesthetic. Full spec in `NEON_STYLE_GUIDE.md`.
+Dark neon arcade aesthetic.
 
 - Background: pure black (`#000000`)
 - Primary UI: cyan (`#00ffff`)

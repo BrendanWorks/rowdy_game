@@ -29,7 +29,7 @@ const Pivot = React.lazy(() => import('./Pivot'));
 const Debris = React.lazy(() => import('./Debris'));
 const ZenGravity = React.lazy(() => import('./ZenGravity'));
 const Pop = React.lazy(() => import('./Pop'));
-const UpYours = React.lazy(() => import('./UpYours'));
+const Bounce = React.lazy(() => import('./Bounce'));
 import GameSession from './GameSession';
 import CelebrationScreen from './CelebrationScreen';
 
@@ -84,7 +84,7 @@ const TEST_GAMES = [
   { id: 'debris', name: 'Debris', duration: 75, component: Debris },
   { id: 'zen-gravity', name: 'Balls', duration: 60, component: ZenGravity },
   { id: 'pop', name: 'Pop', duration: 60, component: Pop },
-  { id: 'up-yours', name: 'UpYours', duration: 120, component: UpYours },
+  { id: 'up-yours', name: 'Bounce', duration: 120, component: Bounce },
 ];
 
 interface Playlist {

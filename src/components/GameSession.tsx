@@ -18,6 +18,7 @@ import {
 } from '../lib/supabaseHelpers';
 import { addToQueue } from '../utils/submissionQueue';
 import { anonymousSessionManager } from '../lib/anonymousSession';
+import { forgetPendingScore, keepScoreForSignIn } from '../lib/pendingScore';
 import { getLevelScores, saveLevelScore } from '../lib/levelScores';
 import GameWrapper from './GameWrapper';
 import RoundResults from './RoundResults';
@@ -57,7 +58,7 @@ const Pivot = lazyGame(() => import('./Pivot'));
 const Debris = lazyGame(() => import('./Debris'));
 const ZenGravity = lazyGame(() => import('./ZenGravity'));
 const Pop = lazyGame(() => import('./Pop'));
-const UpYours = lazyGame(() => import('./UpYours'));
+const Bounce = lazyGame(() => import('./Bounce'));
 import AuthModal from './AuthModal';
 import ErrorBoundary from './ErrorBoundary';
 import LeaderboardPostRound from './LeaderboardPostRound';
@@ -85,7 +86,7 @@ const GAME_REGISTRY: GameConfig[] = [
   { id: 'odd-man-out',     dbId: 3,  name: 'Odd Man Out',      component: OddManOut,       duration: 60,  instructions: "Select the 2 items that don't belong" },
   { id: 'photo-mystery',   dbId: 4,  name: 'Zooma',            component: PhotoMystery,    duration: 45,  instructions: 'Identify the photo as it zooms out' },
   { id: 'rank-and-roll',   dbId: 5,  name: 'Ranky',            component: RankAndRoll,     duration: 90,  instructions: 'Arrange items in the correct order' },
-  { id: 'snapshot',        dbId: 6,  name: 'SnapShot',         component: SnapShot,        duration: 30,  instructions: 'Drag 4 pieces to complete the puzzle' },
+  { id: 'snapshot',        dbId: 6,  name: 'Jigsaw',           component: SnapShot,        duration: 30,  instructions: 'Drag 4 pieces to complete the puzzle' },
   { id: 'split-decision',  dbId: 7,  name: 'Split Decision',   component: SplitDecision,   duration: 60,  instructions: 'Categorize items: A, B, or BOTH' },
   { id: 'snake',           dbId: 12, name: 'Snake',            component: Snake,           duration: 75,  instructions: 'Eat food, avoid walls and yourself' },
   { id: 'fake-out',        dbId: 15, name: 'Fake Out',         component: FakeOut,         duration: 60,  instructions: 'Identify if the photo is real or AI-generated' },
@@ -106,7 +107,7 @@ const GAME_REGISTRY: GameConfig[] = [
   // game instead of the one the round specifies.
   { id: 'zen-gravity',               name: 'Balls',            component: ZenGravity,      duration: 60,  instructions: 'Tilt and guide the ball - keep it alive!' },
   { id: 'word-rescue',               name: 'Pop',              component: Pop,             duration: 60,  instructions: 'Pop the letters to build words before time runs out!' },
-  { id: 'up-yours',                  name: 'UpYours',          component: UpYours,         duration: 120, instructions: 'Keep it going up - do not let it drop!' },
+  { id: 'up-yours',                  name: 'Bounce',           component: Bounce,          duration: 120, instructions: 'Keep it going up - do not let it drop!' },
 ];
 
 const AVAILABLE_GAMES = GAME_REGISTRY;
@@ -440,41 +441,12 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       setUser(session?.user);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      const newUser = session?.user;
-      setUser(newUser);
-
-      if (newUser && pendingSessionData && !sessionSaved) {
-        try {
-          const { success, data } = await createGameSession(newUser.id);
-          if (success && data) {
-            const newSessionId = data.id;
-
-            await completeGameSession(
-              newSessionId,
-              pendingSessionData.session.totalScore,
-              pendingSessionData.session.maxPossible,
-              pendingSessionData.session.percentage,
-              pendingSessionData.grade,
-              pendingSessionData.results.length,
-              pendingSessionData.playtimeSeconds
-            );
-
-            await saveAllRoundResults(newSessionId, newUser.id, pendingSessionData.results);
-
-            setSessionId(newSessionId);
-            setSessionSaved(true);
-            setPendingSessionData(null);
-            setShowAuthModal(false);
-          }
-        } catch (error) {
-          logClientError(error, { source: 'savePendingSession' });
-        }
-      }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user);
     });
 
     return () => subscription?.unsubscribe();
-  }, [pendingSessionData, sessionSaved]);
+  }, []);
 
   // Create game session when starting
   useEffect(() => {
@@ -494,17 +466,13 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     }
   }, [user?.id, gameState, currentRound, sessionId]);
 
-  // Start 7-second timer when game completes
+  // Offer guests a sign-in 7 seconds after they finish a level
+  const canOfferSignIn = gameState === 'complete' && !user?.id && !!pendingSessionData;
   useEffect(() => {
-    if (gameState === 'complete') {
-      const timer = setTimeout(() => {
-        if (!user?.id && !sessionSaved && pendingSessionData) {
-          setShowAuthModal(true);
-        }
-      }, 7000);
-      return () => clearTimeout(timer);
-    }
-  }, [gameState]);
+    if (!canOfferSignIn) return;
+    const timer = setTimeout(() => setShowAuthModal(true), 7000);
+    return () => clearTimeout(timer);
+  }, [canOfferSignIn]);
 
   // Keep this level's best score on the device for the finale
   useEffect(() => {
@@ -727,13 +695,14 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         normalizedScore = scoringSystem.shapeSequence(rawScore);
         break;
 
-      case 'split-decision':
+      case 'split-decision': {
         // Use correctCount if available (from getGameScore), otherwise calculate from points
         const splitCorrectCount = (currentGameScore as any)?.correctCount ?? Math.round(rawScore / SPLIT_DECISION_POINTS_PER_ITEM);
         const splitTotalItems = (currentGameScore as any)?.totalItems ?? 7;
         const splitWrongCount = splitTotalItems - splitCorrectCount;
         normalizedScore = scoringSystem.splitDecision(splitCorrectCount, splitWrongCount);
         break;
+      }
 
       case 'word-rescue':
         normalizedScore = scoringSystem.pop(rawScore);
@@ -744,8 +713,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         break;
 
       case 'snapshot':
-        const completed = rawScore >= 50;
-        normalizedScore = scoringSystem.snapshot(completed, timeRemaining, currentGame.duration);
+        normalizedScore = scoringSystem.snapshot(rawScore, maxScore, timeRemaining, currentGame.duration);
         break;
 
       case 'snake':
@@ -816,6 +784,10 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         normalizedScore = scoringSystem.superlative(rawScore, maxScore);
         break;
 
+      case 'up-yours':
+        normalizedScore = scoringSystem.bounce(rawScore);
+        break;
+
       case 'flashbang':
         normalizedScore = scoringSystem.superlative(rawScore, maxScore);
         break;
@@ -834,8 +806,8 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     // Apply perfect score bonus FIRST (before time bonus) for content puzzles with 100% accuracy
     normalizedScore = applyPerfectScoreBonus(normalizedScore);
 
-    // Apply time bonus if there's time remaining (but NOT for Snake, Gravity Ball, or Word Surge)
-    if (timeRemaining > 0 && currentGame.duration > 0 && currentGame.id !== 'snake' && currentGame.id !== 'gravity-ball' && currentGame.id !== 'word-rescue' && currentGame.id !== 'debris') {
+    // Apply time bonus if there's time remaining (but NOT for Snake, Gravity Ball, Word Surge, or Bounce)
+    if (timeRemaining > 0 && currentGame.duration > 0 && currentGame.id !== 'snake' && currentGame.id !== 'gravity-ball' && currentGame.id !== 'word-rescue' && currentGame.id !== 'debris' && currentGame.id !== 'up-yours') {
       normalizedScore = applyTimeBonus(normalizedScore, timeRemaining, currentGame.duration);
     }
 
@@ -1283,9 +1255,13 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
           levelNumber={levelNumber ?? undefined}
         />
         <AuthModal
-          isOpen={showAuthModal}
+          isOpen={showAuthModal && !user?.id}
           onClose={() => setShowAuthModal(false)}
+          onSignInStart={() => {
+            if (pendingSessionData) keepScoreForSignIn({ ...pendingSessionData, playlistId: playlistId ?? null });
+          }}
           onContinueAsGuest={() => {
+            forgetPendingScore();
             setPendingSessionData(null);
           }}
         />
