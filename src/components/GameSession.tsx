@@ -18,7 +18,7 @@ import {
 } from '../lib/supabaseHelpers';
 import { addToQueue } from '../utils/submissionQueue';
 import { anonymousSessionManager } from '../lib/anonymousSession';
-import { forgetPendingScore, keepScoreForSignIn } from '../lib/pendingScore';
+import { keepScoreForSignIn } from '../lib/pendingScore';
 import { getLevelScores, saveLevelScore } from '../lib/levelScores';
 import GameWrapper from './GameWrapper';
 import RoundResults from './RoundResults';
@@ -237,6 +237,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
   const [showFinale, setShowFinale] = useState(false);
   // playlistId can move on to the next level while this level's results are still showing
   const completedPlaylistIdRef = useRef<number | null>(null);
+  const keptScoresRef = useRef<RoundData[] | null>(null);
   const [introExiting] = useState(false);
 
   const debugSkipRef = useRef<{ gameState: string; skip: () => void } | null>(null);
@@ -564,6 +565,12 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       if (!user?.id) {
         if (!cancelled) {
           setPendingSessionData(sessionData);
+        }
+        // Kept now, so it's saved wherever they sign in later. Once per level,
+        // so a score that was already saved can't come back
+        if (roundScores.length > 0 && keptScoresRef.current !== roundScores) {
+          keptScoresRef.current = roundScores;
+          keepScoreForSignIn({ ...sessionData, playlistId: playlistId ?? null });
         }
       } else if (sessionId) {
         const saveToSupabase = async () => {
@@ -1271,13 +1278,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         <AuthModal
           isOpen={showAuthModal && !user?.id}
           onClose={() => setShowAuthModal(false)}
-          onSignInStart={() => {
-            if (pendingSessionData) keepScoreForSignIn({ ...pendingSessionData, playlistId: playlistId ?? null });
-          }}
-          onContinueAsGuest={() => {
-            forgetPendingScore();
-            setPendingSessionData(null);
-          }}
+          onContinueAsGuest={() => setPendingSessionData(null)}
         />
       </div>
     );

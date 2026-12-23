@@ -7,10 +7,10 @@ import {
 import { logClientError } from './errorLogger';
 
 // Signing in reloads the page or opens a new tab, so a guest's finished level
-// waits in the browser until they come back signed in.
+// waits in the browser until they come back signed in. Only the latest is kept.
 
 const STORAGE_KEY = 'rowdy_pending_score';
-const MAX_AGE_MS = 24 * 60 * 60 * 1000; // an email sign-in link lasts this long
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // they may sign in on a later visit
 
 export interface PendingScore {
   playlistId: number | null;
@@ -30,14 +30,6 @@ function store(score: PendingScore, savedAt: number): void {
 
 export function keepScoreForSignIn(score: PendingScore): void {
   store(score, Date.now());
-}
-
-export function forgetPendingScore(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // storage unavailable: nothing was kept
-  }
 }
 
 /** Saves the level a guest finished before signing in, if there is one */
