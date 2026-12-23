@@ -7,11 +7,13 @@ import { playHiveMystery, stopTimerCountdown, stopHurryUp } from '../lib/sounds'
 interface Choice {
   text: string;
   percentage: number;
+  is_joke?: boolean; // Our own gag answer, not survey data: no percentage, no points
 }
 
 interface Question {
   question: string;
   choices: Choice[];
+  reveal_note?: string; // Punchline shown once the bars finish
 }
 
 interface HiveMindProps {
@@ -29,6 +31,7 @@ const TIMING = {
   BAR_DELAY: 0.4,        // Delay between each bar animation start
   BAR_DURATION: 0.8,     // Duration of bar fill animation
   REVEAL_PAUSE: 2.5,     // Time to show results before advancing
+  PUNCHLINE_PAUSE: 4,    // Longer when there is a punchline to read
 };
 
 const POINTS = {
@@ -41,6 +44,9 @@ interface ButtonStateStyle {
   className: string;
   glow: React.CSSProperties;
 }
+
+// Jokes sit below every real answer, whatever percentage is stored on them
+const shareOf = (choice: Choice): number => (choice.is_joke ? -1 : choice.percentage);
 
 // Determine button styling based on game state
 const getButtonStateStyle = (
@@ -177,11 +183,13 @@ const HiveMind = forwardRef<GameHandle, HiveMindProps>(({
     setBarsComplete(false);
 
     // Calculate Points
-    const sorted = [...currentQuestion.choices].sort((a, b) => b.percentage - a.percentage);
-    const rank = sorted.findIndex(c => c.text === choiceText);
+    // Rank by how many answers beat this one, so tied answers score the same
+    const chosen = currentQuestion.choices.find(c => c.text === choiceText);
+    if (!chosen) return;
+    const rank = currentQuestion.choices.filter(c => shareOf(c) > shareOf(chosen)).length;
 
     const pointsMap = [POINTS.FIRST, POINTS.SECOND, POINTS.THIRD];
-    const points = rank < 3 ? pointsMap[rank] : 0;
+    const points = !chosen.is_joke && rank < 3 ? pointsMap[rank] : 0;
 
     const newScore = totalScore + points;
     const maxScore = questions.length * 200;
@@ -207,7 +215,7 @@ const HiveMind = forwardRef<GameHandle, HiveMindProps>(({
       } else {
         onComplete(newScore, questions.length * 200);
       }
-    }, (lastBarFinish + TIMING.REVEAL_PAUSE) * 1000);
+    }, (lastBarFinish + (currentQuestion.reveal_note ? TIMING.PUNCHLINE_PAUSE : TIMING.REVEAL_PAUSE)) * 1000);
   };
 
   if (loading || !currentQuestion) {
@@ -223,8 +231,8 @@ const HiveMind = forwardRef<GameHandle, HiveMindProps>(({
   }
 
   // Sort for sequential animation (lowest % to highest %)
-  const animationOrder = [...currentQuestion.choices].sort((a, b) => a.percentage - b.percentage);
-  const winnerText = [...currentQuestion.choices].sort((a, b) => b.percentage - a.percentage)[0].text;
+  const animationOrder = [...currentQuestion.choices].sort((a, b) => shareOf(a) - shareOf(b));
+  const winnerText = [...currentQuestion.choices].sort((a, b) => shareOf(b) - shareOf(a))[0].text;
 
   return (
     <div className="h-full bg-black flex items-start justify-center pt-4 p-3 sm:p-4 overflow-y-auto">
@@ -235,10 +243,22 @@ const HiveMind = forwardRef<GameHandle, HiveMindProps>(({
           {currentQuestion.question}
         </h3>
 
-        {/* SUBTITLE - Minimal */}
-        <p className="text-cyan-300/70 text-xs sm:text-sm italic">
-          What did most people say?
-        </p>
+        {/* SUBTITLE - becomes the punchline after the reveal. Fixed height so the answers don't jump */}
+        <div className="min-h-12 flex items-center justify-center">
+          {barsComplete && currentQuestion.reveal_note ? (
+            <motion.p
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-yellow-300 text-base sm:text-lg font-bold leading-tight"
+            >
+              {currentQuestion.reveal_note}
+            </motion.p>
+          ) : (
+            <p className="text-cyan-300/70 text-xs sm:text-sm italic">
+              What did most people say?
+            </p>
+          )}
+        </div>
 
         {/* ANSWER BUTTONS */}
         <div className="grid grid-cols-1 gap-2">
@@ -260,7 +280,7 @@ const HiveMind = forwardRef<GameHandle, HiveMindProps>(({
                   {revealState && (
                     <motion.div
                       initial={{ width: 0 }}
-                      animate={{ width: `${choice.percentage}%` }}
+                      animate={{ width: choice.is_joke ? 0 : `${choice.percentage}%` }}
                       transition={{
                         duration: TIMING.BAR_DURATION,
                         delay: animIndex * TIMING.BAR_DELAY,
@@ -278,9 +298,9 @@ const HiveMind = forwardRef<GameHandle, HiveMindProps>(({
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: (animIndex * TIMING.BAR_DELAY) + 0.5 }}
-                      className={`text-xs font-bold ${getPercentageTextColor(isWinner, barsComplete)}`}
+                      className={`text-xs font-bold shrink-0 pl-2 ${getPercentageTextColor(isWinner, barsComplete)}`}
                     >
-                      {choice.percentage}%
+                      {choice.is_joke ? 'We made this up' : `${choice.percentage}%`}
                     </motion.span>
                   )}
                 </div>
