@@ -63,7 +63,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=
 | Game | Timer | Format |
 |---|---|---|
 | Zooma | 45s | Identify a photo as it zooms out |
-| SnapShot | 30s | Drag puzzle pieces into position |
+| Jigsaw | 30s | Drag puzzle pieces into position |
 | Flashbang | 45s | Memorize tile pattern, tap it back |
 | Fake Out | 60s | Real photo or AI-generated? |
 | Tracer | 120s | Trace a shape from memory |
