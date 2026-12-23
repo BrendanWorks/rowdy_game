@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Volume2, Volume1, VolumeX, MoreVertical, SkipForward,
   Search, Camera, Triangle, Users, Check, ArrowUpDown, Shuffle,
@@ -6,6 +6,7 @@ import {
   Target, Grid3x3, Eye,
 } from 'lucide-react';
 import { SfxLevel, getSfxLabel } from './SfxVolumeControl';
+import { setGamePaused } from '../lib/gameClock';
 
 const GAME_ICONS: Record<string, React.ReactNode> = {
   'odd-man-out':     <CircleX className="w-full h-full" />,
@@ -81,6 +82,56 @@ export default function GameplayHeader({
   onSkipRound,
 }: GameplayHeaderProps) {
   const [showMenu, setShowMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // The menu stays open after Quit, so the game can't carry on while the
+  // score saves, and a second tap can't save it twice
+  const quittingRef = useRef(false);
+  const closeMenu = () => { if (!quittingRef.current) setShowMenu(false); };
+  const quit = () => {
+    if (quittingRef.current) return;
+    quittingRef.current = true;
+    onQuit();
+  };
+
+  // The game stops while the menu is open
+  useEffect(() => {
+    if (!showMenu) return;
+    setGamePaused(true);
+
+    // Runs before any game sees the key
+    const handleKeyDown = (e: KeyboardEvent) => {
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (!quittingRef.current) setShowMenu(false);
+      } else if (e.key !== 'Tab' && !menuRef.current?.contains(e.target as Node)) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      setGamePaused(false);
+    };
+  }, [showMenu]);
+
+  // Hides the game, so pausing doesn't buy extra time to work out an answer,
+  // and catches the tap that closes the menu so it can't also answer
+  const pauseCover = showMenu && (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black"
+      onClick={closeMenu}
+    >
+      <div className="text-center pointer-events-none">
+        <p className="text-4xl sm:text-5xl font-black uppercase tracking-widest text-cyan-400" style={{ textShadow: '0 0 20px #00ffff' }}>
+          Paused
+        </p>
+        <p className="mt-3 text-sm text-cyan-300">Tap anywhere to keep playing</p>
+      </div>
+    </div>
+  );
   const SoundIcon = soundLevel === 'off' ? VolumeX : soundLevel === 'low' ? Volume1 : Volume2;
   const isLandscapeSmall = useIsLandscapeSmallPhone();
 
@@ -111,15 +162,13 @@ export default function GameplayHeader({
         >
           {score.toLocaleString()}
         </span>
-        <div className="relative">
-          {showMenu && (
-            // Covers the game so the tap that closes the menu can't also answer
-            <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setShowMenu(false)} />
-          )}
+        <div className="relative" ref={menuRef}>
+          {pauseCover}
           <button
-            onClick={() => setShowMenu(v => !v)}
-            className="flex items-center justify-center w-5 h-5 rounded border border-cyan-400/50 text-cyan-400 transition-all active:scale-90 touch-manipulation"
+            onClick={() => (showMenu ? closeMenu() : setShowMenu(true))}
+            className={`flex items-center justify-center w-5 h-5 rounded border border-cyan-400/50 ${showMenu ? 'relative z-50' : ''} text-cyan-400 transition-all active:scale-90 touch-manipulation`}
             aria-label="Game menu"
+            aria-expanded={showMenu}
           >
             <MoreVertical className="w-3 h-3" />
           </button>
@@ -146,11 +195,11 @@ export default function GameplayHeader({
               )}
               <div className="border-t border-cyan-500/30" />
               <button
-                onClick={() => { setShowMenu(false); onQuit(); }}
+                onClick={quit}
                 className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors whitespace-nowrap"
               >
                 <span className="text-red-400 text-sm leading-none flex-shrink-0">✕</span>
-                Quit & Save
+                Quit
               </button>
             </div>
           )}
@@ -230,16 +279,14 @@ export default function GameplayHeader({
           </div>
 
           {/* Menu */}
-          <div className="relative">
-            {showMenu && (
-              // Covers the game so the tap that closes the menu can't also answer
-              <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setShowMenu(false)} />
-            )}
+          <div className="relative" ref={menuRef}>
+            {pauseCover}
             <button
-              onClick={() => setShowMenu(v => !v)}
-              className="flex items-center justify-center w-8 h-8 rounded border-2 border-cyan-400/60 hover:border-cyan-400 text-cyan-400 transition-all active:scale-90 touch-manipulation"
+              onClick={() => (showMenu ? closeMenu() : setShowMenu(true))}
+              className={`flex items-center justify-center w-8 h-8 rounded border-2 border-cyan-400/60 ${showMenu ? 'relative z-50' : ''} hover:border-cyan-400 text-cyan-400 transition-all active:scale-90 touch-manipulation`}
               style={{ boxShadow: showMenu ? '0 0 10px rgba(0,255,255,0.4)' : undefined }}
               aria-label="Game menu"
+              aria-expanded={showMenu}
             >
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -270,11 +317,11 @@ export default function GameplayHeader({
                 <div className="border-t border-cyan-500/30" />
 
                 <button
-                  onClick={() => { setShowMenu(false); onQuit(); }}
+                onClick={quit}
                   className="w-full flex items-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors whitespace-nowrap"
                 >
                   <span className="text-red-400 text-base leading-none flex-shrink-0">✕</span>
-                  Quit & Save
+                  Quit
                 </button>
               </div>
             )}

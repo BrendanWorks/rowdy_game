@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { playCountdownBeep, playRoundStartChime } from "../lib/sounds";
+import { setTimeout, setInterval, clearInterval } from '../lib/gameClock';
 
 interface RoundCountdownProps {
   onComplete: () => void;

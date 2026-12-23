@@ -2,6 +2,7 @@ import React, { useState, useCallback, forwardRef, useImperativeHandle, useEffec
 import { supabase } from "../lib/supabase";
 import { GameHandle } from "../lib/gameTypes";
 import { audioManager } from "../lib/audioManager";
+import { setTimeout, clearTimeout, setInterval, clearInterval } from '../lib/gameClock';
 
 const MAX_SCORE_PER_COMPARISON = 250;
 const ROUND_DURATION_S = 60;

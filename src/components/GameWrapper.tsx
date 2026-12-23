@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, ReactNode } from 'react';
 import VisualTimerBar from './VisualTimerBar';
+import * as clock from '../lib/gameClock';
 import { playTimerCountdown, stopTimerCountdown, playHurryUp, playTimeUp, isTimerCountdownReady } from '../lib/sounds';
 
 interface GameWrapperProps {
@@ -29,6 +30,9 @@ export default function GameWrapper({
   const childMuteTimerSounds = React.isValidElement(children)
     ? (children as React.ReactElement<any>).props.muteTimerSounds === true
     : false;
+
+  // The in-game menu is open
+  const paused = clock.useGamePaused();
 
   const [timeRemaining, setTimeRemaining] = useState(duration);
   const [isActive, setIsActive] = useState(true);
@@ -80,7 +84,7 @@ export default function GameWrapper({
       }, 3000);
 
       timerSoundPollRef.current = window.setInterval(() => {
-        const wantsPause = childrenRef.current?.pauseTimer === true;
+        const wantsPause = clock.isGamePaused() || childrenRef.current?.pauseTimer === true;
         if (wantsPause && !timerSoundPausedRef.current) {
           timerSoundPausedRef.current = true;
           stopTimerCountdown();
@@ -90,6 +94,7 @@ export default function GameWrapper({
           }
         } else if (!wantsPause && timerSoundPausedRef.current) {
           timerSoundPausedRef.current = false;
+          if (hurryUpFiredRef.current) return;
           playTimerCountdown();
           countdownIntervalRef.current = window.setInterval(() => {
             playTimerCountdown();
@@ -156,7 +161,7 @@ export default function GameWrapper({
   }, [timeRemaining, soundsMuted]);
 
   const handleEarlyCompletion = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) clock.clearInterval(timerRef.current);
     if (countdownIntervalRef.current) { clearInterval(countdownIntervalRef.current); countdownIntervalRef.current = null; }
     gameCompletedRef.current = true;
     hasReportedCompletion.current = true;
@@ -173,7 +178,7 @@ export default function GameWrapper({
   }, [onComplete]);
 
   const handleTimeUp = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) clock.clearInterval(timerRef.current);
     if (countdownIntervalRef.current) { clearInterval(countdownIntervalRef.current); countdownIntervalRef.current = null; }
     setIsActive(false);
     setIsFastCountdown(false);
@@ -221,7 +226,7 @@ export default function GameWrapper({
     const intervalTime = isFastCountdown ? 25 : 1000;
     const decrement = isFastCountdown ? 3 : 1;
 
-    timerRef.current = window.setInterval(() => {
+    timerRef.current = clock.setInterval(() => {
       setTimeRemaining((prev) => {
         let newTime = prev;
 
@@ -243,10 +248,10 @@ export default function GameWrapper({
 
         if (newTime <= 0) {
           if (isFastCountdown) {
-            if (lingerTimeoutRef.current) clearTimeout(lingerTimeoutRef.current);
+            if (lingerTimeoutRef.current) clock.clearTimeout(lingerTimeoutRef.current);
             hasReportedCompletion.current = true;
 
-            lingerTimeoutRef.current = window.setTimeout(() => {
+            lingerTimeoutRef.current = clock.setTimeout(() => {
               handleEarlyCompletion();
             }, POST_ZERO_LINGER_MS);
           } else {
@@ -259,8 +264,8 @@ export default function GameWrapper({
     }, intervalTime);
 
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (lingerTimeoutRef.current) clearTimeout(lingerTimeoutRef.current);
+      if (timerRef.current) clock.clearInterval(timerRef.current);
+      if (lingerTimeoutRef.current) clock.clearTimeout(lingerTimeoutRef.current);
     };
   }, [isActive, isFastCountdown, skipTimer]);
 
@@ -272,7 +277,7 @@ export default function GameWrapper({
     finalScoreRef.current = { score, maxScore, timeRemaining: effectiveRemaining };
 
     if (hideTimerBarRef.current) {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) clock.clearInterval(timerRef.current);
       setIsActive(false);
       setIsFastCountdown(false);
       hasReportedCompletion.current = true;
@@ -285,13 +290,13 @@ export default function GameWrapper({
       setIsFastCountdown(true);
 
       const drainMs = Math.min(Math.ceil(effectiveRemaining / 3) * 25 + POST_ZERO_LINGER_MS + 200, 3000);
-      window.setTimeout(() => {
+      clock.setTimeout(() => {
         if (!hasReportedCompletion.current) {
           handleEarlyCompletion();
         }
       }, drainMs);
     } else {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) clock.clearInterval(timerRef.current);
       setIsActive(false);
       setIsFastCountdown(false);
       setTimeRemaining(0);
@@ -318,7 +323,12 @@ export default function GameWrapper({
   }, [children, onScoreUpdate, timeRemaining, duration, handleGameComplete]);
 
   return (
-    <div className="h-full w-full flex flex-col bg-black" style={{ position: 'relative' }}>
+    <div
+      className={`h-full w-full flex flex-col bg-black${paused ? ' game-paused' : ''}`}
+      style={{ position: 'relative' }}
+      // No focusing or pressing the game's buttons behind the menu
+      {...(paused ? { inert: '' } : {})}
+    >
       {!hideTimerBar && !debugMode && <VisualTimerBar totalTime={duration} timeRemaining={timeRemaining} />}
       <div className="flex-1 overflow-hidden" style={{ position: 'relative' }}>
         {clonedChildren}

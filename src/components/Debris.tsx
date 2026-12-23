@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { GameHandle } from '../lib/gameTypes';
+import { setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, gameNow, gamePerfNow } from '../lib/gameClock';
 
 interface Vec2 { x: number; y: number; }
 
@@ -173,7 +174,7 @@ function spawnRock(size: 'large' | 'medium' | 'small', pos?: Vec2, velocityBoost
     size,
     vertices: buildRockVertices(radius, vertCount),
     radius,
-    spawnTime: Date.now(),
+    spawnTime: gameNow(),
   };
 }
 
@@ -216,7 +217,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
   const playerPosRef = useRef<Vec2>({ x: W / 2, y: H / 2 });
   const playerVelRef = useRef<Vec2>({ x: 0, y: 0 });
   const playerAngleRef = useRef(0);
-  const invincibleUntilRef = useRef(Date.now() + INVINCIBLE_MS);
+  const invincibleUntilRef = useRef(gameNow() + INVINCIBLE_MS);
   const playerVisibleRef = useRef(true);
 
   const rocksRef = useRef<Rock[]>([]);
@@ -241,7 +242,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
   const rafRef = useRef(0);
 
   const waveRef = useRef(1);
-  const waveStartRef = useRef(Date.now());
+  const waveStartRef = useRef(gameNow());
   const comboRef = useRef(0);
   const lastShotHitRef = useRef(true);
   const multiplierRef = useRef(1.0);
@@ -324,19 +325,19 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
       rocksRef.current = [];
       ufoPassesCompletedRef.current = 0;
       spawnUfo(0);
-      lastUfoFireRef.current = Date.now() + 1000;
+      lastUfoFireRef.current = gameNow() + 1000;
     }
 
     if (next.type === 'transition') {
       stopAllSounds();
-      sectorClearedRef.current = Date.now();
+      sectorClearedRef.current = gameNow();
     }
 
     if (next.type === 'playing') {
       ufoTriggeredRef.current = false;
       rocksRef.current = spawnWaveRocks(next.wave, 1.3);
       waveRef.current = next.wave;
-      waveStartRef.current = Date.now();
+      waveStartRef.current = gameNow();
 
       if (musicRef.current) {
         musicRef.current.playbackRate = MUSIC_RATES[1];
@@ -415,8 +416,8 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
 
   useEffect(() => {
     rocksRef.current = spawnWaveRocks(1, 1);
-    waveStartRef.current = Date.now();
-    invincibleUntilRef.current = Date.now() + INVINCIBLE_MS;
+    waveStartRef.current = gameNow();
+    invincibleUntilRef.current = gameNow() + INVINCIBLE_MS;
 
     // Start music at wave 1 rate on mount
     if (musicRef.current) {
@@ -447,12 +448,12 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
     }
 
     function triggerShake(maxDisp: number, duration: number) {
-      const now = Date.now();
+      const now = gameNow();
       shakeRef.current = { offsetX: 0, offsetY: 0, endTime: now + duration, maxDisp, duration };
     }
 
     function triggerHitFlash() {
-      hitFlashRef.current = { opacity: 0.4, endTime: Date.now() + 200 };
+      hitFlashRef.current = { opacity: 0.4, endTime: gameNow() + 200 };
     }
 
     function spawnExplosionParticles(pos: Vec2, rockSize: 'large' | 'medium' | 'small') {
@@ -490,7 +491,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
         });
       }
 
-      coreFlashesRef.current.push({ pos: { ...pos }, born: Date.now(), duration: 100 });
+      coreFlashesRef.current.push({ pos: { ...pos }, born: gameNow(), duration: 100 });
     }
 
     function spawnParticles(pos: Vec2, count: number, color: string, speed = 120) {
@@ -509,7 +510,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
     }
 
     function spawnScoreFloater(pos: Vec2, pts: number) {
-      const now = Date.now();
+      const now = gameNow();
       const text = `+${pts}`;
       if (scoreFloatersRef.current.length >= 10) scoreFloatersRef.current.shift();
       scoreFloatersRef.current.push({
@@ -560,7 +561,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
       comboRef.current++;
       const newMult = 1.0 + Math.floor(comboRef.current / 10) * 0.1;
       if (newMult > multiplierRef.current) {
-        multPulseRef.current = Date.now();
+        multPulseRef.current = gameNow();
       }
       multiplierRef.current = newMult;
       if (missTimerRef.current) clearTimeout(missTimerRef.current);
@@ -595,12 +596,12 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
     }
 
     function handlePlayerHit() {
-      if (Date.now() < invincibleUntilRef.current) return;
+      if (gameNow() < invincibleUntilRef.current) return;
       livesRef.current--;
       playerVisibleRef.current = false;
       spawnShipChunks(playerPosRef.current);
       playSound(disappearSoundRef.current);
-      invincibleUntilRef.current = Date.now() + INVINCIBLE_MS;
+      invincibleUntilRef.current = gameNow() + INVINCIBLE_MS;
       comboRef.current = 0;
       multiplierRef.current = 1.0;
       triggerShake(30, 150);
@@ -624,7 +625,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
     }
 
     function fire() {
-      const now = Date.now();
+      const now = gameNow();
       if (now - lastFireRef.current < FIRE_COOLDOWN) return;
       lastFireRef.current = now;
 
@@ -658,7 +659,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
 
     function drawUfo(ctx: CanvasRenderingContext2D, ufo: Ufo) {
       const { pos } = ufo;
-      const pulse = 0.7 + 0.3 * Math.sin(Date.now() / 80);
+      const pulse = 0.7 + 0.3 * Math.sin(gameNow() / 80);
 
       ctx.save();
       ctx.translate(pos.x, pos.y);
@@ -705,7 +706,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
       if (!ctx) return;
 
       const s = scaleRef.current;
-      const now = Date.now();
+      const now = gameNow();
 
       const shake = shakeRef.current;
       let shakeX = 0;
@@ -1218,7 +1219,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
       coreFlashesRef.current.length = 0;
       lastUfoFireRef.current = 0;
       transitionTimerRef.current = null;
-      lastFrameRef.current = performance.now();
+      lastFrameRef.current = gamePerfNow();
       setGameState({ type: 'playing', wave: nextWave });
     }
 
@@ -1237,10 +1238,10 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
 
         if (state.type === 'transition') {
           if (!transitionTimerRef.current) {
-            transitionTimerRef.current = Date.now();
+            transitionTimerRef.current = gameNow();
           }
 
-          const elapsedMs = Date.now() - transitionTimerRef.current;
+          const elapsedMs = gameNow() - transitionTimerRef.current;
           if (elapsedMs > 1200) {
             transitionTimerRef.current = null;
             resetAfterUfoPhase();
@@ -1260,7 +1261,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
         const dt = Math.min((ts - (lastFrameRef.current || ts)) / 1000, 0.05);
         lastFrameRef.current = ts;
         const keys = keysRef.current;
-        const now = Date.now();
+        const now = gameNow();
 
         if (keys.has('ArrowLeft') || keys.has('a')) playerAngleRef.current -= ROTATE_SPEED * dt;
         if (keys.has('ArrowRight') || keys.has('d')) playerAngleRef.current += ROTATE_SPEED * dt;
@@ -1583,7 +1584,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
   }, []);
 
   function fireBullet() {
-    const now = Date.now();
+    const now = gameNow();
     if (now - lastFireRef.current < FIRE_COOLDOWN) return;
     lastFireRef.current = now;
     const angle = playerAngleRef.current;
@@ -1624,7 +1625,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
     }
 
     const t = e.touches[0];
-    touchStartTimeRef.current = Date.now();
+    touchStartTimeRef.current = gameNow();
     touchStartPosRef.current = { x: t.clientX, y: t.clientY };
 
     const tx = t.clientX;
@@ -1643,7 +1644,7 @@ const Debris = forwardRef<GameHandle, DebrisProps>(({ onScoreUpdate, onComplete,
   const handleTouchEnd = (e: React.TouchEvent) => {
     e.preventDefault();
     if (e.touches.length === 0) {
-      const holdDuration = Date.now() - touchStartTimeRef.current;
+      const holdDuration = gameNow() - touchStartTimeRef.current;
       if (touchHoldTimerRef.current) {
         clearTimeout(touchHoldTimerRef.current);
         touchHoldTimerRef.current = null;

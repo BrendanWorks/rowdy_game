@@ -3,6 +3,7 @@ import { GameHandle } from '../lib/gameTypes';
 import { audioManager } from '../lib/audioManager';
 import { RoundCountdown } from './RoundCountdown';
 import { useElementSize } from '../hooks/useElementSize';
+import { setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame, gameNow } from '../lib/gameClock';
 
 interface Position { x: number; y: number; }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; color: string; }
@@ -218,13 +219,13 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
       }
 
       case 'ice':
-        slowedUntilRef.current = Date.now() + SLOW_DURATION;
+        slowedUntilRef.current = gameNow() + SLOW_DURATION;
         activeEffectsRef.current = { ...activeEffectsRef.current, slow: true };
         setActiveEffects(prev => ({ ...prev, slow: true }));
         break;
 
       case 'ghost':
-        invincibleUntilRef.current = Date.now() + GHOST_DURATION;
+        invincibleUntilRef.current = gameNow() + GHOST_DURATION;
         activeEffectsRef.current = { ...activeEffectsRef.current, ghost: true };
         setActiveEffects(prev => ({ ...prev, ghost: true }));
         break;
@@ -257,7 +258,7 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
     const hitWall = head.x < 0 || head.x >= 20 || head.y < 0 || head.y >= 20;
     const hitBody = snakeRef.current.some(seg => seg.x === head.x && seg.y === head.y);
     const hitObs = obstaclesRef.current.some(obs => obs.x === head.x && obs.y === head.y);
-    const isInvincible = Date.now() < invincibleUntilRef.current;
+    const isInvincible = gameNow() < invincibleUntilRef.current;
 
     if (hitWall || (!isInvincible && (hitBody || hitObs))) {
       triggerHaptic(100);
@@ -309,7 +310,7 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
       if (Math.random() < POWERUP_CHANCE && !powerUpRef.current) {
         const types: PowerUp['type'][] = ['gold', 'ice', 'ghost', 'shrink', 'rewind'];
         const chosen = types[Math.floor(Math.random() * types.length)];
-        powerUpRef.current = { ...createFood(), type: chosen, spawnTime: Date.now() };
+        powerUpRef.current = { ...createFood(), type: chosen, spawnTime: gameNow() };
       }
     } else if (powerUpRef.current && head.x === powerUpRef.current.x && head.y === powerUpRef.current.y) {
       handlePowerUp(powerUpRef.current.type, head);
@@ -410,7 +411,7 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
         .filter(t => t.life > 0);
 
       // Effect timeouts (check via refs to avoid stale closure)
-      const now = Date.now();
+      const now = gameNow();
       if (now > slowedUntilRef.current && activeEffectsRef.current.slow) {
         activeEffectsRef.current = { ...activeEffectsRef.current, slow: false };
         setActiveEffects(prev => ({ ...prev, slow: false }));
@@ -440,7 +441,7 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
       ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
       // Pulsing neon grid + twinkling stars
-      const time = Date.now() / 1000;
+      const time = gameNow() / 1000;
       ctx.strokeStyle = COLORS.gridAlpha;
       ctx.lineWidth = 1.5;
       const gridOffset = (time * 38) % GRID_SIZE;
@@ -493,7 +494,7 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
       ctx.globalAlpha = 1;
 
       // Food (pulsing)
-      const pulse = Math.sin(Date.now() / 180) * 2.5;
+      const pulse = Math.sin(gameNow() / 180) * 2.5;
       ctx.fillStyle = COLORS.red;
       applyShadow(ctx, 14, COLORS.red);
       ctx.beginPath();
@@ -523,7 +524,7 @@ const Snake = forwardRef<GameHandle, SnakeProps>(({ onScoreUpdate, onComplete, t
         let fillColor: string = i === 0 ? COLORS.cyan : COLORS.green;
         let shadowColor: string = COLORS.cyan;
 
-        if (Date.now() < invincibleUntilRef.current) {
+        if (gameNow() < invincibleUntilRef.current) {
           fillColor = i === 0 ? '#d946ef' : '#c026d3';
           shadowColor = '#d946ef';
         }

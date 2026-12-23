@@ -9,6 +9,7 @@ import { GameHandle } from '../lib/gameTypes';
 import { playWin, playWrong, preloadGameSounds } from '../lib/sounds';
 import { RoundCountdown } from './RoundCountdown';
 import { ColorClashIcon } from './ColorClashIcon';
+import { setTimeout, clearTimeout } from '../lib/gameClock';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ const ColorClash = forwardRef<GameHandle, ColorClashProps>((props, ref) => {
   // ── Auto-start countdown after 2 seconds of instructions ──────────────────
   useEffect(() => {
     if (phase === 'idle') {
-      idleTimeoutRef.current = window.setTimeout(() => {
+      idleTimeoutRef.current = setTimeout(() => {
         setPhase('countdown');
       }, 3500);
     }
@@ -251,7 +252,7 @@ const ColorClash = forwardRef<GameHandle, ColorClashProps>((props, ref) => {
       });
       setScorePop(true);
       if (scorePopTimerRef.current) clearTimeout(scorePopTimerRef.current);
-      scorePopTimerRef.current = window.setTimeout(() => setScorePop(false), 400);
+      scorePopTimerRef.current = setTimeout(() => setScorePop(false), 400);
       setStreak(prev => {
         const next = prev + 1;
         setMultiplier(next % STREAK_EVERY === 0 ? MULTIPLIER : 1);
@@ -264,11 +265,11 @@ const ColorClash = forwardRef<GameHandle, ColorClashProps>((props, ref) => {
       setShake(true);
       playWrong(0.5);
       if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
-      shakeTimerRef.current = window.setTimeout(() => setShake(false), 300);
+      shakeTimerRef.current = setTimeout(() => setShake(false), 300);
     }
 
     setFeedback(correct ? 'correct' : 'wrong');
-    feedbackRef.current = window.setTimeout(() => {
+    feedbackRef.current = setTimeout(() => {
       setFeedback(null);
       setStimulus(nextStimulus());
       setWordKey(k => k + 1);

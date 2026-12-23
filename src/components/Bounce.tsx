@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { audioManager } from '../lib/audioManager';
 import { createFixedStep } from '../lib/fixedStep';
+import { setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from '../lib/gameClock';
 
 const CANVAS_WIDTH = 400;
 const CANVAS_HEIGHT = 600;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle, useMemo } from 'react';
 import { RoundCountdown } from './RoundCountdown';
 import { audioManager } from '../lib/audioManager';
+import { setTimeout, clearTimeout, setInterval, clearInterval, gameNow } from '../lib/gameClock';
 
 interface PopProps {
   onScoreUpdate?: (score: number, maxScore: number) => void;
@@ -125,7 +126,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), WORD_CHECK_TIMEOUT);
+    const timeoutId = window.setTimeout(() => controller.abort(), WORD_CHECK_TIMEOUT);
     try {
       const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${cleanWord}`, {
         signal: controller.signal
@@ -143,7 +144,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
       }
     } catch {
     } finally {
-      clearTimeout(timeoutId);
+      window.clearTimeout(timeoutId);
     }
 
     return fallbackWords.has(cleanWord);
@@ -372,7 +373,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     if (gameState !== 'playing') return;
 
     const interval = setInterval(() => {
-      const now = Date.now();
+      const now = gameNow();
       setPoppingLetters(prev => prev.filter(letter => now - letter.popTime < 800));
       setScoreNotifications(prev => prev.filter(notification => now - notification.showTime < 1500));
     }, 100);
@@ -465,7 +466,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
 
         setPoppingLetters(prev => [...prev, ...lettersToRemove.map(letter => ({
           ...letter,
-          popTime: Date.now()
+          popTime: gameNow()
         }))]);
 
         setLetters(prev => prev.filter(l => !letterIds.includes(l.id)));
@@ -477,12 +478,12 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
         }
 
         setScoreNotifications(prev => [...prev, {
-          id: Date.now(),
+          id: gameNow(),
           score: wordScore,
           x: avgX,
           y: avgY,
           isProfanity: isProfanity,
-          showTime: Date.now()
+          showTime: gameNow()
         }]);
 
         scoreRef.current += wordScore;
@@ -567,7 +568,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     if (KNOWN_SWEARS.has(word)) return true;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), WORD_CHECK_TIMEOUT);
+    const timeoutId = window.setTimeout(() => controller.abort(), WORD_CHECK_TIMEOUT);
     try {
       const response = await fetch(`https://www.purgomalum.com/service/containsprofanity?text=${word}`, {
         signal: controller.signal
@@ -577,7 +578,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     } catch {
       return false;
     } finally {
-      clearTimeout(timeoutId);
+      window.clearTimeout(timeoutId);
     }
   };
 
@@ -673,7 +674,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
         ))}
 
         {poppingLetters.map(letter => {
-          const elapsed = Date.now() - letter.popTime;
+          const elapsed = gameNow() - letter.popTime;
           const progress = elapsed / 800;
           const scale = 1 + (progress * 2);
           const opacity = Math.max(0, 1 - progress);
@@ -697,7 +698,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
         })}
 
         {scoreNotifications.map(notification => {
-          const elapsed = Date.now() - notification.showTime;
+          const elapsed = gameNow() - notification.showTime;
           const progress = elapsed / 1500;
           const yOffset = progress * 60;
           const opacity = Math.max(0, 1 - progress);

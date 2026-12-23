@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { supabase } from '../lib/supabase';
 import { playWin, playWrong } from '../lib/sounds';
+import { setTimeout, clearTimeout } from '../lib/gameClock';
 
 interface PuzzleMetadata {
   source?: string;

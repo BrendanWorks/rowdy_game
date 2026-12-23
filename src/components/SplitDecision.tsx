@@ -15,6 +15,7 @@ import { Layers } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { GameHandle } from '../lib/gameTypes';
 import { playWin, playWrong } from '../lib/sounds';
+import { setTimeout, clearTimeout } from '../lib/gameClock';
 
 interface PuzzleItem {
   id: number;
@@ -57,7 +58,7 @@ const SplitDecision = forwardRef<GameHandle, SplitDecisionProps>(({ onScoreUpdat
   const [loading, setLoading] = useState(true);
   const [currentPuzzleIndex, setCurrentPuzzleIndex] = useState(0);
   const [puzzleIds, setPuzzleIds] = useState<number[]>([]);
-  const autoAdvanceTimer = useRef<NodeJS.Timeout | null>(null);
+  const autoAdvanceTimer = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
   const scoreRef = useRef(0);
   const correctCountRef = useRef(0);

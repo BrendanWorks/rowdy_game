@@ -3,6 +3,7 @@ import { Camera } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { audioManager } from '../lib/audioManager';
 import { useElementSize } from '../hooks/useElementSize';
+import { setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame } from '../lib/gameClock';
 
 const MAX_SCORE = 1000;
 

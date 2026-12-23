@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from "react";
 import { GameHandle } from "../lib/gameTypes";
+import { setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, gamePerfNow } from '../lib/gameClock';
 
 interface GameProps {
   puzzleIds?: number[] | null;
@@ -194,7 +195,7 @@ const Clutch = forwardRef<GameHandle, GameProps>(({ onScoreUpdate, onComplete },
       animFrameRef.current = requestAnimationFrame(tick);
     };
 
-    startTimeRef.current = performance.now();
+    startTimeRef.current = gamePerfNow();
     animFrameRef.current = requestAnimationFrame(tick);
   }, [drawFrame]);
 

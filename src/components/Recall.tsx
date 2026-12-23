@@ -9,6 +9,7 @@ import React, {
 import { Lightbulb } from 'lucide-react';
 import { RoundCountdown } from './RoundCountdown';
 import { ParticleEffect } from './ParticleEffect';
+import { setTimeout, clearTimeout, gameNow } from '../lib/gameClock';
 
 interface RecallProps {
   onScoreUpdate?: (score: number, maxScore: number) => void;
@@ -192,7 +193,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
     );
     setSequence(initialSeq);
     setPhase('showing');
-    showTimeoutRef.current = window.setTimeout(() => {
+    showTimeoutRef.current = setTimeout(() => {
       if (!mountedRef.current) return;
       setShowLit(false);
     }, GAME_CONFIG.SEQUENCE_DELAY);
@@ -219,14 +220,14 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
     if (!showLit) {
       setAnimatingShapeId(currentId);
       const speedMultiplier = getSpeedMultiplier(level);
-      showTimeoutRef.current = window.setTimeout(() => {
+      showTimeoutRef.current = setTimeout(() => {
         if (!mountedRef.current) return;
         setShowLit(true);
       }, GAME_CONFIG.SHAPE_ANIMATION_DURATION * speedMultiplier);
     } else {
       setAnimatingShapeId(null);
       const speedMultiplier = getSpeedMultiplier(level);
-      showTimeoutRef.current = window.setTimeout(() => {
+      showTimeoutRef.current = setTimeout(() => {
         if (!mountedRef.current) return;
         setShowLit(false);
         setShowIndex((idx) => idx + 1);
@@ -267,7 +268,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
     setShowLit(false);
     setPlayerIndex(0);
     setAnimatingShapeId(null);
-    roundTimeoutRef.current = window.setTimeout(() => {
+    roundTimeoutRef.current = setTimeout(() => {
       if (!mountedRef.current) return;
       setShowLit(false);
     }, GAME_CONFIG.SEQUENCE_DELAY);
@@ -320,7 +321,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
               setTimeout(() => setParticleState(null), 400);
             }
           }, 50);
-          roundTimeoutRef.current = window.setTimeout(() => {
+          roundTimeoutRef.current = setTimeout(() => {
             if (!mountedRef.current) return;
             setLevel((l) => l + 1);
             scheduleNextRound(nextSeq);
@@ -340,12 +341,12 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
         if (newLives <= 0) {
           setPhase('gameover');
           clearTimers();
-          roundTimeoutRef.current = window.setTimeout(() => {
+          roundTimeoutRef.current = setTimeout(() => {
             if (!mountedRef.current) return;
             props.onComplete?.(score, GAME_CONFIG.MAX_SCORE);
           }, 1000);
         } else {
-          roundTimeoutRef.current = window.setTimeout(() => {
+          roundTimeoutRef.current = setTimeout(() => {
             if (!mountedRef.current) return;
             scheduleNextRound(sequence);
           }, 600);
@@ -463,7 +464,7 @@ const Recall = forwardRef<any, RecallProps>((props, ref) => {
               className="recall-game-area grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 h-full relative rounded-2xl border-2 border-cyan-500/50 bg-black/20 p-2 sm:p-3 md:p-4 transition-transform"
               style={{
                 transform: shake
-                  ? `translate(${Math.sin(Date.now() / 30) * GAME_CONFIG.SHAKE_INTENSITY}px, ${Math.cos(Date.now() / 25) * GAME_CONFIG.SHAKE_INTENSITY}px)`
+                  ? `translate(${Math.sin(gameNow() / 30) * GAME_CONFIG.SHAKE_INTENSITY}px, ${Math.cos(gameNow() / 25) * GAME_CONFIG.SHAKE_INTENSITY}px)`
                   : 'translate(0, 0)',
               }}
             >

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } f
 import { Star, Search } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { playWin, playWrong, preloadGameSounds } from '../lib/sounds';
+import { setTimeout, clearTimeout, setInterval, clearInterval, gameNow } from '../lib/gameClock';
 
 const PhotoMystery = forwardRef((props, ref) => {
   const { onScoreUpdate, onComplete, puzzleId, puzzleIds, rankingPuzzleId } = props;
@@ -265,10 +266,10 @@ const PhotoMystery = forwardRef((props, ref) => {
       timerRef.current = null;
     }
 
-    startTimeRef.current = Date.now();
+    startTimeRef.current = gameNow();
 
     timerRef.current = setInterval(() => {
-      const elapsed = (Date.now() - startTimeRef.current) / 1000;
+      const elapsed = (gameNow() - startTimeRef.current) / 1000;
       setElapsedTime(elapsed);
 
       if (elapsed >= photoDuration) {

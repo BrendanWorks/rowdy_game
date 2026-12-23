@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from "react";
 import { GameHandle } from "../lib/gameTypes";
+import { setTimeout, clearTimeout } from '../lib/gameClock';
 
 interface GameProps {
   puzzleIds?: number[] | null;
