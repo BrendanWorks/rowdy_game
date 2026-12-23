@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle, useMemo } from 'react';
 import { RoundCountdown } from './RoundCountdown';
 import { audioManager } from '../lib/audioManager';
-import { setTimeout, clearTimeout, setInterval, clearInterval, gameNow } from '../lib/gameClock';
+import { setTimeout, clearTimeout, setInterval, clearInterval, gameNow, isGamePaused, useGamePaused } from '../lib/gameClock';
 
 interface PopProps {
   onScoreUpdate?: (score: number, maxScore: number) => void;
@@ -267,6 +267,20 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     return unsubscribe;
   }, []);
 
+  // The music stops with the in-game menu and carries on from the same spot
+  const menuOpen = useGamePaused();
+  useEffect(() => {
+    const music = bgMusicRef.current;
+    if (!menuOpen || !music || music.paused) return;
+    music.pause();
+    return () => {
+      // Skipped if the sound was turned off in the menu, or Pop has closed
+      if (bgMusicRef.current === music && !isGamePaused() && audioManager.isEnabled()) {
+        music.play().catch(() => {});
+      }
+    };
+  }, [menuOpen]);
+
   useEffect(() => {
     initAudio();
 
@@ -290,6 +304,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
       if (roundEndTimeoutRef.current) {
         clearTimeout(roundEndTimeoutRef.current);
       }
+      bgMusicRef.current = null;
       bgAudio.pause();
       bgAudio.src = '';
     };
@@ -550,14 +565,15 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
         if (playPromise) {
           playPromise.catch(() => {
             const retryPlay = () => {
+              if (isGamePaused()) return; // that tap opened the menu
               if (bgMusicRef.current && audioManager.isEnabled()) {
                 bgMusicRef.current.play().catch(() => {});
               }
               document.removeEventListener('touchstart', retryPlay);
               document.removeEventListener('click', retryPlay);
             };
-            document.addEventListener('touchstart', retryPlay, { once: true });
-            document.addEventListener('click', retryPlay, { once: true });
+            document.addEventListener('touchstart', retryPlay);
+            document.addEventListener('click', retryPlay);
           });
         }
       }
