@@ -20,7 +20,7 @@ interface SessionScore {
 }
 
 const SCORE_LABELS = [
-  "Didn't Even Try!", // 0
+  "Zilch!", // 0
   "Poor!", // 1
   "Whoa There!", // 2
   "Weak Sauce!", // 3
@@ -226,7 +226,7 @@ export const scoringSystem = {
     };
   },
 
-  // SnapShot: finishing earns 40 plus up to 60 for speed; an unfinished puzzle
+  // Jigsaw: finishing earns 40 plus up to 60 for speed; an unfinished puzzle
   // earns a share of the 40 for each piece placed
   snapshot: (rawScore: number, maxScore: number, timeRemaining: number, totalTime: number = 60): GameScore => {
     const placed = maxScore > 0 ? Math.min(1, rawScore / maxScore) : 0;
@@ -236,7 +236,7 @@ export const scoringSystem = {
 
     return {
       gameId: 'snapshot',
-      gameName: 'SnapShot',
+      gameName: 'Jigsaw',
       rawScore: Math.round(placed * 100),
       normalizedScore: normalized,
       grade: getGrade(normalized),

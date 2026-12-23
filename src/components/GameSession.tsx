@@ -86,7 +86,7 @@ const GAME_REGISTRY: GameConfig[] = [
   { id: 'odd-man-out',     dbId: 3,  name: 'Odd Man Out',      component: OddManOut,       duration: 60,  instructions: "Select the 2 items that don't belong" },
   { id: 'photo-mystery',   dbId: 4,  name: 'Zooma',            component: PhotoMystery,    duration: 45,  instructions: 'Identify the photo as it zooms out' },
   { id: 'rank-and-roll',   dbId: 5,  name: 'Ranky',            component: RankAndRoll,     duration: 90,  instructions: 'Arrange items in the correct order' },
-  { id: 'snapshot',        dbId: 6,  name: 'SnapShot',         component: SnapShot,        duration: 30,  instructions: 'Drag 4 pieces to complete the puzzle' },
+  { id: 'snapshot',        dbId: 6,  name: 'Jigsaw',           component: SnapShot,        duration: 30,  instructions: 'Drag 4 pieces to complete the puzzle' },
   { id: 'split-decision',  dbId: 7,  name: 'Split Decision',   component: SplitDecision,   duration: 60,  instructions: 'Categorize items: A, B, or BOTH' },
   { id: 'snake',           dbId: 12, name: 'Snake',            component: Snake,           duration: 75,  instructions: 'Eat food, avoid walls and yourself' },
   { id: 'fake-out',        dbId: 15, name: 'Fake Out',         component: FakeOut,         duration: 60,  instructions: 'Identify if the photo is real or AI-generated' },
