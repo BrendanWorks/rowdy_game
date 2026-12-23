@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { GameHandle } from '../lib/gameTypes';
+import { createFixedStep } from '../lib/fixedStep';
 
 interface ZenGravityProps {
   onComplete: (score: number, maxScore: number, timeRemaining: number) => void;
@@ -277,8 +278,88 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
       setTotalSpawned(gameState.current.totalSpawned);
     };
 
+    const stepsDue = createFixedStep();
+
+    // One 60th of a second of movement
+    const moveMarbles = (time: number) => {
+      gameState.current.marbles.forEach((m) => {
+        if (!m.active && m.opacity <= 0) return;
+
+        if (m.active) {
+          m.trail.push({ x: m.x, y: m.y, opacity: 0.5 });
+          if (m.trail.length > 8) m.trail.shift();
+          m.trail.forEach((t) => (t.opacity *= 0.8));
+
+          m.vx += gameState.current.tiltX;
+          m.vy += 0.22;
+          if (Math.abs(m.vy) < 0.1) m.vy += 0.3;
+          m.vx *= 0.96;
+          m.vy *= 0.99;
+          m.x += m.vx;
+          m.y += m.vy;
+
+          gameState.current.pegs.forEach((p) => {
+            const dx = m.x - p.x;
+            const dy = m.y - p.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 20) {
+              const angle = Math.atan2(dy, dx);
+              m.x = p.x + Math.cos(angle) * 20.5;
+              m.y = p.y + Math.sin(angle) * 20.5;
+              const speed = Math.sqrt(m.vx * m.vx + m.vy * m.vy);
+              m.vx = Math.cos(angle) * speed * 0.82;
+              m.vy = Math.sin(angle) * speed * 0.82;
+              p.lastHit = time;
+              playClack(0.06, 300 + Math.random() * 100);
+            }
+          });
+
+          if (m.x < 14) { m.x = 14; m.vx *= -0.5; }
+          if (m.x > W - 14) { m.x = W - 14; m.vx *= -0.5; }
+
+          if (m.y > goalY) {
+            const goalIdx = Math.floor(m.x / goalWidth);
+            const clampedIdx = Math.max(0, Math.min(2, goalIdx));
+            const goalColorKey = GOAL_ORDER[clampedIdx];
+            m.active = false;
+
+            const sigIdx = gameState.current.incoming.findIndex((s) => s.colorKey === m.colorKey);
+            if (sigIdx !== -1) gameState.current.incoming.splice(sigIdx, 1);
+
+            if (m.colorKey === goalColorKey) {
+              m.status = 'correct';
+              gameState.current.collected++;
+              scoreRef.current++;
+              setScore(scoreRef.current);
+              goalFlash.lane = clampedIdx;
+              goalFlash.color = COLORS[goalColorKey];
+              goalFlash.until = time + 500;
+              goalFlash.type = 'correct';
+              playSuccess();
+            } else {
+              m.status = 'wrong';
+              goalFlash.lane = clampedIdx;
+              goalFlash.color = '#ef4444';
+              goalFlash.until = time + 400;
+              goalFlash.type = 'wrong';
+              playWrong();
+            }
+          }
+        } else {
+          m.opacity -= 0.04;
+          m.scale = m.status === 'wrong' ? m.scale + 0.06 : Math.max(0, m.scale - 0.06);
+        }
+      });
+    };
+
     const render = (time: number) => {
       if (!gameState.current.active) return;
+
+      const steps = stepsDue(time);
+      if (steps === 0) {
+        animationFrame = requestAnimationFrame(render);
+        return;
+      }
 
       const timeElapsed = duration - timeRemainingRef.current;
       gameState.current.spawnInterval = Math.max(800, 3000 - timeElapsed * 150);
@@ -289,6 +370,8 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
       ) {
         spawnMarble(time);
       }
+
+      for (let i = 0; i < steps; i++) moveMarbles(time);
 
       ctx.clearRect(0, 0, W, H);
 
@@ -396,71 +479,6 @@ const ZenGravity = forwardRef<GameHandle, ZenGravityProps>(({ onComplete, durati
 
       gameState.current.marbles.forEach((m) => {
         if (!m.active && m.opacity <= 0) return;
-
-        if (m.active) {
-          m.trail.push({ x: m.x, y: m.y, opacity: 0.5 });
-          if (m.trail.length > 8) m.trail.shift();
-          m.trail.forEach((t) => (t.opacity *= 0.8));
-
-          m.vx += gameState.current.tiltX;
-          m.vy += 0.22;
-          if (Math.abs(m.vy) < 0.1) m.vy += 0.3;
-          m.vx *= 0.96;
-          m.vy *= 0.99;
-          m.x += m.vx;
-          m.y += m.vy;
-
-          gameState.current.pegs.forEach((p) => {
-            const dx = m.x - p.x;
-            const dy = m.y - p.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 20) {
-              const angle = Math.atan2(dy, dx);
-              m.x = p.x + Math.cos(angle) * 20.5;
-              m.y = p.y + Math.sin(angle) * 20.5;
-              const speed = Math.sqrt(m.vx * m.vx + m.vy * m.vy);
-              m.vx = Math.cos(angle) * speed * 0.82;
-              m.vy = Math.sin(angle) * speed * 0.82;
-              p.lastHit = time;
-              playClack(0.06, 300 + Math.random() * 100);
-            }
-          });
-
-          if (m.x < 14) { m.x = 14; m.vx *= -0.5; }
-          if (m.x > W - 14) { m.x = W - 14; m.vx *= -0.5; }
-
-          if (m.y > goalY) {
-            const goalIdx = Math.floor(m.x / goalWidth);
-            const clampedIdx = Math.max(0, Math.min(2, goalIdx));
-            const goalColorKey = GOAL_ORDER[clampedIdx];
-            m.active = false;
-
-            const sigIdx = gameState.current.incoming.findIndex((s) => s.colorKey === m.colorKey);
-            if (sigIdx !== -1) gameState.current.incoming.splice(sigIdx, 1);
-
-            if (m.colorKey === goalColorKey) {
-              m.status = 'correct';
-              gameState.current.collected++;
-              scoreRef.current++;
-              setScore(scoreRef.current);
-              goalFlash.lane = clampedIdx;
-              goalFlash.color = COLORS[goalColorKey];
-              goalFlash.until = time + 500;
-              goalFlash.type = 'correct';
-              playSuccess();
-            } else {
-              m.status = 'wrong';
-              goalFlash.lane = clampedIdx;
-              goalFlash.color = '#ef4444';
-              goalFlash.until = time + 400;
-              goalFlash.type = 'wrong';
-              playWrong();
-            }
-          }
-        } else {
-          m.opacity -= 0.04;
-          m.scale = m.status === 'wrong' ? m.scale + 0.06 : Math.max(0, m.scale - 0.06);
-        }
 
         m.trail.forEach((t, ti) => {
           ctx.beginPath();
