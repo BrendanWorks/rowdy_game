@@ -30,6 +30,12 @@ for = "/sounds/*"
 [headers.values]
 Cache-Control = "public, max-age=86400"
 
+# Puzzle photos, resized from the originals. Give a changed photo a new name.
+[[headers]]
+for = "/photos/*"
+[headers.values]
+Cache-Control = "public, max-age=2592000"
+
 [[redirects]]
 from = "/*"
 to = "/index.html"
