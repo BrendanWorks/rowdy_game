@@ -29,6 +29,16 @@ const TONE_CONFIG = {
 
 const PROFANITY_WORDS = ['fuck', 'shit', 'damn', 'ass', 'bitch', 'hell', 'cunt'];
 
+// Swear words that always count, so the bonus doesn't depend on an outside service
+const KNOWN_SWEARS = new Set([
+  ...PROFANITY_WORDS,
+  'fucks', 'fucked', 'fucker', 'shits', 'shitty', 'bullshit', 'damned', 'asses', 'asshole',
+  'bitches', 'bitchy', 'cunts', 'piss', 'pissed', 'crap', 'crappy', 'bastard', 'dick', 'dicks',
+  'cock', 'cocks', 'tits', 'prick', 'pussy', 'arse', 'bollocks', 'wanker', 'twat'
+]);
+
+const WORD_CHECK_TIMEOUT = 2000;
+
 const LETTER_SIZE = 56;
 const MAX_PLAY_WIDTH = 668;
 
@@ -106,6 +116,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     const cleanWord = word.toLowerCase().trim();
 
     if (cleanWord.length < 2) return false;
+    if (KNOWN_SWEARS.has(cleanWord)) return true;
 
     const consonantOnly = /^[bcdfghjklmnpqrstvwxyz]+$/i.test(cleanWord);
     const vowelOnly = /^[aeiou]+$/i.test(cleanWord);
@@ -113,15 +124,12 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
       return false;
     }
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), WORD_CHECK_TIMEOUT);
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
-
       const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${cleanWord}`, {
         signal: controller.signal
       });
-
-      clearTimeout(timeoutId);
 
       if (response.ok) {
         const data = await response.json();
@@ -134,6 +142,8 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
         }
       }
     } catch {
+    } finally {
+      clearTimeout(timeoutId);
     }
 
     return fallbackWords.has(cleanWord);
@@ -421,7 +431,7 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
   };
 
   const submitWord = async () => {
-    if (submissionInProgress.current || selectedLetters.length === 0) {
+    if (submissionInProgress.current || selectedLetters.length < 2) {
       return;
     }
 
@@ -429,12 +439,6 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     setIsValidating(true);
 
     const word = selectedLetters.map((l: any) => l.letter).join('').toLowerCase();
-
-    if (word.length < 2) {
-      clearSelection();
-      submissionInProgress.current = false;
-      return;
-    }
 
     const currentSelection = [...selectedLetters];
     const letterIds = currentSelection.map(l => l.id);
@@ -445,11 +449,9 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
     ));
 
     try {
-      const isValid = await validateWord(word);
+      const [isValid, isProfanity] = await Promise.all([validateWord(word), checkProfanity(word)]);
 
       if (isValid) {
-        const isProfanity = await checkProfanity(word);
-
         if (isProfanity) {
           playSound('bonus', 0.6);
         } else {
@@ -562,12 +564,20 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
   };
 
   const checkProfanity = async (word: string) => {
+    if (KNOWN_SWEARS.has(word)) return true;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), WORD_CHECK_TIMEOUT);
     try {
-      const response = await fetch(`https://www.purgomalum.com/service/containsprofanity?text=${word}`);
+      const response = await fetch(`https://www.purgomalum.com/service/containsprofanity?text=${word}`, {
+        signal: controller.signal
+      });
       const isProfanity = await response.text();
       return isProfanity === 'true';
     } catch {
       return false;
+    } finally {
+      clearTimeout(timeoutId);
     }
   };
 
@@ -726,9 +736,9 @@ const Pop = forwardRef<any, PopProps>((props, ref) => {
         <div className="flex gap-2">
           <button
             onClick={submitWord}
-            disabled={selectedLetters.length === 0 || isValidating}
+            disabled={selectedLetters.length < 2 || isValidating}
             className="flex-1 bg-transparent border-2 border-blue-400 text-blue-400 font-bold py-2 px-4 rounded-lg transition-all hover:bg-blue-400 hover:text-black disabled:border-blue-400/30 disabled:text-blue-400/30 disabled:hover:bg-transparent active:scale-95"
-            style={selectedLetters.length > 0 && !isValidating ? { textShadow: THEME.textShadow, boxShadow: THEME.shadow } : {}}
+            style={selectedLetters.length > 1 && !isValidating ? { textShadow: THEME.textShadow, boxShadow: THEME.shadow } : {}}
           >
             {isValidating ? 'Checking...' : 'Submit Word'}
           </button>
