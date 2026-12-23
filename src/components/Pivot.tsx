@@ -85,7 +85,6 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [gameState, setGameState] = useState<'loading' | 'playing' | 'correct' | 'wrong' | 'complete'>('loading');
   const [totalScore, setTotalScore] = useState(0);
-  const startTimeRef = useRef(Date.now());
   const timeRemainingRef = useRef(timeRemaining);
   const completeCalledRef = useRef(false);
   const scoreRef = useRef(0);
@@ -121,7 +120,6 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
   useEffect(() => {
     if (!currentPuzzle) return;
     setSelectedOption(null);
-    startTimeRef.current = Date.now();
   }, [currentIndex, currentPuzzle?.id]);
 
   useImperativeHandle(ref, () => ({
@@ -159,10 +157,9 @@ const Pivot = forwardRef<GameHandle, GameProps>(function Pivot(
 
     if (isCorrect) {
       audioManager.play('global-win');
-      const elapsed = (Date.now() - startTimeRef.current) / 1000;
-      const timeBonus = Math.max(0, timeRemainingRef.current - Math.ceil(elapsed));
-      const roundScore = Math.round(MAX_SCORE_PER_PUZZLE + timeBonus * 50);
-      const newTotal = totalScore + roundScore;
+      // No speed bonus here: it let one fast answer max out the whole round.
+      // GameSession adds the speed bonus once every puzzle is solved.
+      const newTotal = totalScore + MAX_SCORE_PER_PUZZLE;
       setTotalScore(newTotal);
       scoreRef.current = newTotal;
       onScoreUpdate?.(newTotal, puzzles.length * MAX_SCORE_PER_PUZZLE);
