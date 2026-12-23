@@ -308,6 +308,11 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     }
   }, []);
 
+  // The app passes a new onExit each time it renders. Loading through a ref
+  // keeps that from reloading the level while it's being played
+  const onExitRef = useRef(onExit);
+  useEffect(() => { onExitRef.current = onExit; }, [onExit]);
+
   const loadPlaylist = useCallback(async () => {
     if (!playlistId) {
       setPlaylistLoading(false);
@@ -330,7 +335,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       if (!playlist) {
         setLoadError('Playlist not found. Returning to menu...');
         setPlaylistLoading(false);
-        setTimeout(onExit, 2000);
+        setTimeout(() => onExitRef.current(), 2000);
         return;
       }
 
@@ -354,7 +359,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       if (!rounds || rounds.length === 0) {
         setLoadError('No rounds configured for this playlist. Returning to menu...');
         setPlaylistLoading(false);
-        setTimeout(onExit, 2000);
+        setTimeout(() => onExitRef.current(), 2000);
         return;
       }
 
@@ -387,9 +392,9 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       logClientError(err, { source: 'loadPlaylist', playlist_id: playlistId });
       setLoadError('Could not load playlist. Returning to menu...');
       setPlaylistLoading(false);
-      setTimeout(onExit, 2000);
+      setTimeout(() => onExitRef.current(), 2000);
     }
-  }, [playlistId, onExit, loadRound]);
+  }, [playlistId, loadRound]);
 
   // Unlock audio on first user gesture
   useEffect(() => {

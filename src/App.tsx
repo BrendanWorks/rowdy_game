@@ -313,7 +313,9 @@ export default function App() {
       if (event === 'SIGNED_IN' && session?.user) {
         analytics.signedIn('email');
         setShowAuthPage(false);
-        setAutoStartAfterLogin(true);
+        // Supabase also sends this each time the player returns to the tab, so
+        // don't pull them out of a level they're in
+        if (!selectedPlaylistIdRef.current) setAutoStartAfterLogin(true);
       }
 
       if (event === 'SIGNED_OUT') {
