@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Zap, Star, Flame, Crown, Trophy, ChevronDown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { LeaderboardEntry } from '../lib/supabaseHelpers';
+import { getPlayerName } from '../lib/playerName';
 import { EagleEyeBadgeIcon } from './EagleEyeBadge';
 import { WordsmithBadgeIcon } from './WordsmithBadge';
 import { ZeitgeistBadgeIcon } from './ZeitgeistBadge';
@@ -44,7 +45,7 @@ function RankDisplay({ rank }: { rank: number }) {
   if (rank === 3) return <Trophy className="w-5 h-5" style={{ color: '#cd7f32', filter: 'drop-shadow(0 0 6px #cd7f32)' }} />;
   return (
     <span className="text-base font-black text-cyan-400" style={{ textShadow: glow('#00ffff', '8px') }}>
-      {rank}
+      {rank || '—'}
     </span>
   );
 }
@@ -96,7 +97,7 @@ function EntryRow({ entry, isCurrentPlayer }: EntryRowProps) {
           }
         >
           {entry.display_name}
-          {isCurrentPlayer && (
+          {isCurrentPlayer && entry.display_name !== 'You' && (
             <span className="ml-2 text-xs font-normal" style={{ color: 'rgba(249,115,22,0.85)' }}>you</span>
           )}
         </span>
@@ -167,7 +168,7 @@ export default function LeaderboardPostRound({
   const [playerName, setPlayerName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [visible, setVisible] = useState(false);
-  const cache = useRef<{ entries: LeaderboardEntry[]; playerRank: number | null } | null>(null);
+  const [playerTotal, setPlayerTotal] = useState<number | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setVisible(true), 50);
@@ -176,13 +177,6 @@ export default function LeaderboardPostRound({
 
   useEffect(() => {
     let cancelled = false;
-
-    if (cache.current) {
-      setEntries(cache.current.entries);
-      setPlayerRank(cache.current.playerRank);
-      setIsLoading(false);
-      return;
-    }
 
     const load = async () => {
       try {
@@ -222,12 +216,17 @@ export default function LeaderboardPostRound({
             .select('user_id, lifetime_score, display_name')
             .eq('user_id', currentUserId)
             .maybeSingle();
-          if (!data) return null;
-          if (!cancelled) setPlayerName(data.display_name);
+          // Before their first score is saved, this level is all they have
+          const total = data?.lifetime_score ?? playerScore;
+          const name = data?.display_name ?? await getPlayerName(currentUserId).catch(() => null);
+          if (!cancelled) {
+            setPlayerName(name);
+            setPlayerTotal(total);
+          }
           const { count } = await supabase
             .from('leaderboard_lifetime')
             .select('user_id', { count: 'exact', head: true })
-            .gt('lifetime_score', data.lifetime_score);
+            .gt('lifetime_score', total);
           return (count ?? 0) + 1;
         };
 
@@ -235,7 +234,6 @@ export default function LeaderboardPostRound({
 
         if (cancelled) return;
 
-        cache.current = { entries: data, playerRank: rank };
         setEntries(data);
         setPlayerRank(rank);
       } catch {
@@ -248,7 +246,7 @@ export default function LeaderboardPostRound({
 
     load();
     return () => { cancelled = true; };
-  }, [playerScore, playlistId]);
+  }, [currentUserId, playerScore, playlistId]);
 
   const playerInList = currentUserId
     ? entries.some(e => e.user_id === currentUserId)
@@ -256,15 +254,11 @@ export default function LeaderboardPostRound({
 
   const showStickyPlayer = !isLoading && playerScore > 0;
 
-  const playerLifetimeEntry = currentUserId
-    ? entries.find(e => e.user_id === currentUserId)
-    : null;
-
   const playerEntry = currentUserId
     ? {
         id: '__player__',
         user_id: currentUserId,
-        score: playerLifetimeEntry?.score ?? playerScore,
+        score: playerTotal ?? playerScore,
         game_id: null as number | null,
         display_name: playerName ?? 'You',
         playlist_id: playlistId,

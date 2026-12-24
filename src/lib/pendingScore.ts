@@ -46,7 +46,7 @@ export async function savePendingScore(userId: string): Promise<void> {
     });
     if (left) {
       addToQueue(left);
-      throw new Error('Could not save the whole level, will try again');
+      throw new Error(`Could not save the whole level, will try again: ${left.lastError}`);
     }
   } catch (error) {
     logClientError(error, { source: 'savePendingScore' });
