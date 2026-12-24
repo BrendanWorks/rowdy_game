@@ -117,7 +117,7 @@ function ReturningUserScreen({
 
   return (
     <>
-      <div className="w-full bg-black flex flex-col items-center screen-scroll p-4 relative">
+      <div className="w-full bg-black flex flex-col items-center screen-scroll has-footer p-4 pb-1 relative">
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" style={{ pointerEvents: 'none' }} />
         <div className="absolute inset-0 bg-gradient-radial from-red-900/20 via-black to-black" />
 
@@ -223,8 +223,9 @@ function ReturningUserScreen({
             </button>
           )}
           <TipLink />
-          <LegalLinks />
         </div>
+
+        <div className="relative z-10 mt-auto"><LegalLinks /></div>
 
         <style>{`
           @keyframes rowdyTextPulse {

@@ -74,6 +74,11 @@
     flex: 0 0 auto;
     margin: auto;
   }
+
+  /* With a footer as the last item (give it mt-auto): the footer sits at the
+     bottom and the rest stays centered in the space above it. */
+  .screen-scroll.has-footer::before { margin: auto 0 0; }
+  .screen-scroll.has-footer::after { display: none; }
 }
 
 /* ─── Shake ─────────────────────────────────────────────────────────────────── */
