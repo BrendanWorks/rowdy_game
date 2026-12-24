@@ -1,9 +1,9 @@
 import { Coffee } from 'lucide-react';
 
-// A Stripe Payment Link; the amount is set in Stripe. Stripe's own page
+// A Stripe Payment Link, where the player picks the amount. Stripe's own page
 // takes the payment, so no keys or card details ever touch the game. The link
 // is public. Leave it empty to hide the tip link.
-const TIP_URL = 'https://buy.stripe.com/6oUdR9caVbxOeaXc6JabK00';
+const TIP_URL = 'https://buy.stripe.com/00wfZh0sd8lC0k7b2FabK01';
 
 /** Opens the tip page in a new tab */
 export default function TipLink() {
