@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Play, LogIn } from 'lucide-react';
 import SfxVolumeControl from './SfxVolumeControl';
+import FeedbackLink from './FeedbackLink';
 import LegalLinks from './LegalLinks';
 import TipLink from './TipLink';
 
@@ -222,7 +223,10 @@ export default function LandingPage({ onPlayNow, onSignIn }: LandingPageProps) {
         <TipLink />
       </div>
 
-      <div className="relative z-10 mt-auto"><LegalLinks /></div>
+      <div className="relative z-10 mt-auto flex items-center justify-center">
+        <FeedbackLink />
+        <LegalLinks />
+      </div>
 
       <style>{`
         @keyframes rowdyTextPulse {

@@ -13,6 +13,7 @@ import LandingPage from './components/LandingPage';
 import DebugMode from './components/DebugMode';
 import SfxVolumeControl from './components/SfxVolumeControl';
 import PlayerNameEditor from './components/PlayerNameEditor';
+import FeedbackLink from './components/FeedbackLink';
 import LegalLinks from './components/LegalLinks';
 import TipLink from './components/TipLink';
 import { getPlayerName } from './lib/playerName';
@@ -225,7 +226,10 @@ function ReturningUserScreen({
           <TipLink />
         </div>
 
-        <div className="relative z-10 mt-auto"><LegalLinks /></div>
+        <div className="relative z-10 mt-auto flex items-center justify-center">
+          <FeedbackLink />
+          <LegalLinks />
+        </div>
 
         <style>{`
           @keyframes rowdyTextPulse {
