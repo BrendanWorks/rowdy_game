@@ -114,7 +114,7 @@ export default function LandingPage({ onPlayNow, onSignIn }: LandingPageProps) {
 
   return (
     <>
-    <div className="w-full bg-black flex flex-col items-center screen-scroll p-4 relative">
+    <div className="w-full bg-black flex flex-col items-center screen-scroll has-footer p-4 pb-1 relative">
       <canvas
         ref={canvasRef}
         className="absolute inset-0 w-full h-full"
@@ -220,8 +220,9 @@ export default function LandingPage({ onPlayNow, onSignIn }: LandingPageProps) {
           <SfxVolumeControl />
         </div>
         <TipLink />
-        <LegalLinks />
       </div>
+
+      <div className="relative z-10 mt-auto"><LegalLinks /></div>
 
       <style>{`
         @keyframes rowdyTextPulse {
