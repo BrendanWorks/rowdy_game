@@ -584,7 +584,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
       if (navigator.onLine) {
         try {
           left = await saveLevel(save);
-          if (left) throw new Error('Could not save the whole level, will try again');
+          if (left) throw new Error(`Could not save the whole level, will try again: ${left.lastError}`);
         } catch (error) {
           logClientError(error, { source: 'saveSession', session_id: sessionId });
         }

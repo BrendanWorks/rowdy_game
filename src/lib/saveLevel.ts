@@ -22,6 +22,8 @@ export interface LevelSave {
   sessionDone?: boolean;
   roundsDone?: boolean;
   leaderboardDone?: boolean;
+  /** Why the last try didn't finish, for the error log */
+  lastError?: string;
 }
 
 /**
@@ -30,11 +32,15 @@ export interface LevelSave {
  * problems in their result and don't throw.
  */
 export async function saveLevel(save: LevelSave): Promise<LevelSave | null> {
-  const left = { ...save };
+  const left: LevelSave = { ...save, lastError: undefined };
+  const check = <T extends { success: boolean; error?: string }>(result: T): T => {
+    if (!result.success) left.lastError ??= result.error;
+    return result;
+  };
 
   // First, because the next level depends on it
   if (!left.leaderboardDone) {
-    left.leaderboardDone = (await insertLeaderboardEntry({
+    left.leaderboardDone = check(await insertLeaderboardEntry({
       userId: left.userId,
       score: Math.round(left.session.totalScore),
       playlistId: left.playlistId,
@@ -43,10 +49,10 @@ export async function saveLevel(save: LevelSave): Promise<LevelSave | null> {
   }
 
   if (!left.sessionId) {
-    left.sessionId = (await createGameSession(left.userId)).data?.id ?? null;
+    left.sessionId = check(await createGameSession(left.userId)).data?.id ?? null;
   }
   if (left.sessionId && !left.sessionDone) {
-    left.sessionDone = (await completeGameSession(
+    left.sessionDone = check(await completeGameSession(
       left.sessionId,
       left.session.totalScore,
       left.session.maxPossible,
@@ -57,7 +63,7 @@ export async function saveLevel(save: LevelSave): Promise<LevelSave | null> {
     )).success;
   }
   if (left.sessionId && !left.roundsDone) {
-    left.roundsDone = (await saveAllRoundResults(left.sessionId, left.userId, left.results)).success;
+    left.roundsDone = check(await saveAllRoundResults(left.sessionId, left.userId, left.results)).success;
   }
 
   return left.leaderboardDone && left.sessionDone && left.roundsDone ? null : left;

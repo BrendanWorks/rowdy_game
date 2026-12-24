@@ -31,6 +31,11 @@ export function getGameId(slug: string): number {
   return gameId;
 }
 
+/** Supabase errors are plain objects, not Error instances */
+function errorMessage(error: unknown): string {
+  return (error as { message?: string } | null)?.message || 'Unknown error';
+}
+
 interface CreateSessionResult {
   success: boolean;
   data?: { id: string };
@@ -57,25 +62,17 @@ interface RoundResult {
   grade: string;
 }
 
-async function createUserProfile(userId: string, email: string): Promise<{ success: boolean; error?: string }> {
+async function createUserProfile(userId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data: existing } = await supabase
-      .from('user_profiles')
-      .select('id')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (existing) {
-      return { success: true };
-    }
-
     const { error } = await supabase
       .from('user_profiles')
-      .insert({
+      .upsert({
         id: userId,
-        email: email,
+        // Must be filled in and different for every player. The real address
+        // stays in the sign-in system.
+        email: userId,
         created_at: new Date().toISOString(),
-      });
+      }, { onConflict: 'id', ignoreDuplicates: true }); // leaves an existing profile alone
 
     if (error) throw error;
 
@@ -83,14 +80,15 @@ async function createUserProfile(userId: string, email: string): Promise<{ succe
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: errorMessage(error)
     };
   }
 }
 
 export async function createGameSession(userId: string): Promise<CreateSessionResult> {
   try {
-    await createUserProfile(userId, '');
+    const profile = await createUserProfile(userId);
+    if (!profile.success) return profile;
 
     const { data, error } = await supabase
       .from('game_sessions')
@@ -111,7 +109,7 @@ export async function createGameSession(userId: string): Promise<CreateSessionRe
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: errorMessage(error)
     };
   }
 }
@@ -171,7 +169,7 @@ export async function completeGameSession(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: errorMessage(error)
     };
   }
 }
@@ -250,7 +248,7 @@ export async function insertLeaderboardEntry(
     if (error) throw error;
     return { success: true };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    const message = errorMessage(error);
     const isRateLimit = message.includes('rate_limit');
     const isValidation = message.includes('score_validation');
     return {
@@ -313,7 +311,7 @@ export async function fetchTopAllTime(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: errorMessage(error),
     };
   }
 }
@@ -392,7 +390,7 @@ export async function fetchTopThisWeek(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: errorMessage(error),
     };
   }
 }
@@ -426,7 +424,7 @@ export async function saveAllRoundResults(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: errorMessage(error)
     };
   }
 }
