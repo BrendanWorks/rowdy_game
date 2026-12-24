@@ -13,17 +13,20 @@ import {
   createGameSession,
   completeGameSession,
   saveAllRoundResults,
-  insertLeaderboardEntry,
   getGameId
 } from '../lib/supabaseHelpers';
 import { addToQueue } from '../utils/submissionQueue';
 import { anonymousSessionManager } from '../lib/anonymousSession';
 import { keepScoreForSignIn } from '../lib/pendingScore';
+import { LevelSave, saveLevel } from '../lib/saveLevel';
+import { useOffline } from '../context/OfflineContext';
 import { getLevelScores, saveLevelScore } from '../lib/levelScores';
 import GameWrapper from './GameWrapper';
 import RoundResults from './RoundResults';
 import CelebrationScreen from './CelebrationScreen';
 import FinaleScreen from './FinaleScreen';
+
+const SAVE_RETRY_MS = 10000;
 
 // Each game's code is a separate file whose name changes with every deploy,
 // and the old files disappear. Remembering how to load each one lets a level
@@ -213,11 +216,10 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
   const [roundScores, setRoundScores] = useState<RoundData[]>([]);
   const [playedGames, setPlayedGames] = useState<string[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [sessionSaved, setSessionSaved] = useState(false);
   const sessionStartTimeRef = useRef<number | null>(null);
   const [currentGameScore, setCurrentGameScore] = useState<{ score: number; maxScore: number }>({ score: 0, maxScore: 0 });
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [pendingSessionData, setPendingSessionData] = useState<any>(null);
+  const [offerSignIn, setOfferSignIn] = useState(false);
   // Start loading true if playlist is provided to prevent race condition
   const [playlistLoading, setPlaylistLoading] = useState(!!playlistId);
   const [slowLoad, setSlowLoad] = useState(false);
@@ -237,7 +239,9 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
   const [showFinale, setShowFinale] = useState(false);
   // playlistId can move on to the next level while this level's results are still showing
   const completedPlaylistIdRef = useRef<number | null>(null);
-  const keptScoresRef = useRef<RoundData[] | null>(null);
+  // The finished level that has been saved, or kept for a guest
+  const handledScoresRef = useRef<RoundData[] | null>(null);
+  const { syncNow } = useOffline();
   const [introExiting] = useState(false);
 
   const debugSkipRef = useRef<{ gameState: string; skip: () => void } | null>(null);
@@ -497,7 +501,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
   }, [user?.id, gameState, currentRound, sessionId]);
 
   // Offer guests a sign-in 7 seconds after they finish a level
-  const canOfferSignIn = gameState === 'complete' && !user?.id && !!pendingSessionData;
+  const canOfferSignIn = gameState === 'complete' && !user?.id && offerSignIn;
   useEffect(() => {
     if (!canOfferSignIn) return;
     const timer = setTimeout(() => setShowAuthModal(true), 7000);
@@ -518,131 +522,80 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
     saveLevelScore(playlistId, calculateSessionScore(roundScores.map(r => r.normalizedScore)).totalScore);
   }, [gameState, playlistId, roundScores, totalRounds]);
 
-  // Save complete session when finished
+  // Save the level once it's finished. Runs once for each finished level, so
+  // signing in on this screen or moving on can't save it a second time
   useEffect(() => {
-    if (gameState === 'complete' && !sessionSaved) {
-      let cancelled = false;
+    if (gameState !== 'complete' || roundScores.length === 0 || handledScoresRef.current === roundScores) return;
+    handledScoresRef.current = roundScores;
 
-      const gameScores = roundScores.map(r => r.normalizedScore);
-      const session = calculateSessionScore(gameScores);
-      const grade = getSessionGrade(session.percentage);
-      const playtimeSeconds = sessionStartTimeRef.current
-        ? Math.round((Date.now() - sessionStartTimeRef.current) / 1000)
-        : 0;
+    const session = calculateSessionScore(roundScores.map(r => r.normalizedScore));
+    const grade = getSessionGrade(session.percentage);
+    const playtimeSeconds = sessionStartTimeRef.current
+      ? Math.round((Date.now() - sessionStartTimeRef.current) / 1000)
+      : 0;
+    const results = roundScores.map((r, idx) => ({
+      gameId: getGameId(r.gameId),
+      puzzleId: 0,
+      roundNumber: idx + 1,
+      rawScore: r.rawScore,
+      maxScore: r.maxScore,
+      normalizedScore: Math.round(r.normalizedScore.normalizedScore),
+      grade: r.normalizedScore.grade
+    }));
 
-      const sessionData = {
-        gameScores,
-        session,
+    analytics.gameCompleted(
+      'Game Session',
+      Math.round(session.totalScore),
+      session.percentage === 100,
+      playtimeSeconds
+    );
+
+    analytics.sessionDuration(
+      'Game Session',
+      playtimeSeconds,
+      roundScores.length,
+      roundScores.length
+    );
+
+    if (!user?.id) {
+      // Kept now, so it's saved wherever they sign in later
+      keepScoreForSignIn({ playlistId: playlistId ?? null, session, grade, playtimeSeconds, results });
+      setOfferSignIn(true);
+      return;
+    }
+
+    const save: LevelSave = {
+      sessionId,
+      userId: user.id,
+      playlistId: playlistId ?? null,
+      session: {
+        totalScore: session.totalScore,
+        maxPossible: session.maxPossible,
+        percentage: session.percentage,
         grade,
         playtimeSeconds,
-        results: roundScores.map((r, idx) => ({
-          gameId: getGameId(r.gameId),
-          puzzleId: 0,
-          roundNumber: idx + 1,
-          rawScore: r.rawScore,
-          maxScore: r.maxScore,
-          normalizedScore: Math.round(r.normalizedScore.normalizedScore),
-          grade: r.normalizedScore.grade
-        }))
-      };
+      },
+      results,
+      roundCount: roundScores.length,
+    };
 
-      const isPerfectGame = session.percentage === 100;
-
-      analytics.gameCompleted(
-        'Game Session',
-        Math.round(session.totalScore),
-        isPerfectGame,
-        playtimeSeconds
-      );
-
-      analytics.sessionDuration(
-        'Game Session',
-        playtimeSeconds,
-        roundScores.length,
-        roundScores.length
-      );
-
-      if (!user?.id) {
-        if (!cancelled) {
-          setPendingSessionData(sessionData);
+    const saveOrQueue = async () => {
+      let left: LevelSave | null = save;
+      if (navigator.onLine) {
+        try {
+          left = await saveLevel(save);
+          if (left) throw new Error('Could not save the whole level, will try again');
+        } catch (error) {
+          logClientError(error, { source: 'saveSession', session_id: sessionId });
         }
-        // Kept now, so it's saved wherever they sign in later. Once per level,
-        // so a score that was already saved can't come back
-        if (roundScores.length > 0 && keptScoresRef.current !== roundScores) {
-          keptScoresRef.current = roundScores;
-          keepScoreForSignIn({ ...sessionData, playlistId: playlistId ?? null });
-        }
-      } else if (sessionId) {
-        const saveToSupabase = async () => {
-          const isOnline = navigator.onLine;
-
-          const queueFallback = async () => {
-            addToQueue({
-              sessionId,
-              userId: user.id,
-              playlistId: playlistId ?? null,
-              session: {
-                totalScore: sessionData.session.totalScore,
-                maxPossible: sessionData.session.maxPossible,
-                percentage: sessionData.session.percentage,
-                grade: sessionData.grade,
-                playtimeSeconds: sessionData.playtimeSeconds,
-              },
-              results: sessionData.results,
-              roundCount: roundScores.length,
-            });
-          };
-
-          try {
-            if (!isOnline) {
-              await queueFallback();
-              if (!cancelled) setSessionSaved(true);
-              return;
-            }
-
-            await completeGameSession(
-              sessionId,
-              sessionData.session.totalScore,
-              sessionData.session.maxPossible,
-              sessionData.session.percentage,
-              sessionData.grade,
-              roundScores.length,
-              sessionData.playtimeSeconds
-            );
-
-            await saveAllRoundResults(sessionId, user.id, sessionData.results);
-
-            await insertLeaderboardEntry({
-              userId: user.id,
-              score: Math.round(sessionData.session.totalScore),
-              playlistId: playlistId ?? null,
-              roundCount: roundScores.length,
-            });
-
-            if (!cancelled) {
-              setSessionSaved(true);
-            }
-          } catch (error) {
-            if (!cancelled) {
-              logClientError(error, { source: 'saveSession', session_id: sessionId });
-              try {
-                await queueFallback();
-                setSessionSaved(true);
-              } catch {
-                // silent - best effort
-              }
-            }
-          }
-        };
-
-        saveToSupabase();
       }
-
-      return () => {
-        cancelled = true;
-      };
-    }
-  }, [gameState, user?.id, sessionId, roundScores, sessionSaved, playlistId]);
+      if (left) {
+        addToQueue(left);
+        setTimeout(syncNow, SAVE_RETRY_MS);
+      }
+    };
+    saveOrQueue();
+  }, [gameState, user?.id, sessionId, roundScores, playlistId, syncNow]);
 
   const selectRandomGame = useCallback(() => {
     if (playlistId && currentGameSlug) {
@@ -1271,6 +1224,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
           totalSessionScore={sessionTotal.totalScore}
           maxSessionScore={sessionTotal.maxPossible}
           onPlayAgain={handleShowLeaderboard}
+          stayOpen={showAuthModal && !user?.id}
           totalRounds={totalRounds}
           levelName={playlistName}
           levelNumber={levelNumber ?? undefined}
@@ -1278,7 +1232,7 @@ export default function GameSession({ onExit, totalRounds = 5, playlistId, onPla
         <AuthModal
           isOpen={showAuthModal && !user?.id}
           onClose={() => setShowAuthModal(false)}
-          onContinueAsGuest={() => setPendingSessionData(null)}
+          onContinueAsGuest={() => setOfferSignIn(false)}
         />
       </div>
     );

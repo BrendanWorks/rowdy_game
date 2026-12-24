@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Session } from '@supabase/supabase-js';
-import { supabase } from './lib/supabase';
+import { getStoredUserId, supabase } from './lib/supabase';
 import { initGA, trackPageView, analytics } from './lib/analytics';
 import { anonymousSessionManager } from './lib/anonymousSession';
 import { canUseDebugMode } from './lib/debugAccess';
@@ -244,6 +244,8 @@ function ReturningUserScreen({
   );
 }
 
+const userIdAtStart = getStoredUserId();
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -257,6 +259,7 @@ export default function App() {
   const userStats = useUserStats(session?.user?.id);
   const audioReadyRef = useRef(false);
   const selectedPlaylistIdRef = useRef<number | null>(null);
+  const signedInUserRef = useRef(userIdAtStart);
   useEffect(() => { selectedPlaylistIdRef.current = selectedPlaylistId; }, [selectedPlaylistId]);
 
   // Initialize audio and analytics on mount
@@ -325,13 +328,17 @@ export default function App() {
       if (event === 'SIGNED_IN' && session?.user) {
         analytics.signedIn('email');
         setShowAuthPage(false);
-        // Supabase also sends this each time the player returns to the tab, so
-        // don't pull them out of a level they're in
-        if (!selectedPlaylistIdRef.current) setAutoStartAfterLogin(true);
+        // Supabase also sends this when a signed-in player opens the site or
+        // returns to the tab. Only a new sign-in should start a level, and
+        // never by pulling them out of one they're in
+        const isNewSignIn = signedInUserRef.current !== session.user.id;
+        signedInUserRef.current = session.user.id;
+        if (isNewSignIn && !selectedPlaylistIdRef.current) setAutoStartAfterLogin(true);
       }
 
       if (event === 'SIGNED_OUT') {
         analytics.signedOut();
+        signedInUserRef.current = null;
         setSelectedPlaylistId(null);
         setAutoStartAfterLogin(false);
         setAskForName(false);

@@ -1,9 +1,6 @@
-import {
-  completeGameSession,
-  createGameSession,
-  insertLeaderboardEntry,
-  saveAllRoundResults,
-} from './supabaseHelpers';
+import { saveLevel } from './saveLevel';
+import { saveAllRoundResults } from './supabaseHelpers';
+import { addToQueue } from '../utils/submissionQueue';
 import { logClientError } from './errorLogger';
 
 // Signing in reloads the page or opens a new tab, so a guest's finished level
@@ -20,16 +17,12 @@ export interface PendingScore {
   results: Parameters<typeof saveAllRoundResults>[2];
 }
 
-function store(score: PendingScore, savedAt: number): void {
+export function keepScoreForSignIn(score: PendingScore): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, savedAt }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, savedAt: Date.now() }));
   } catch {
     // storage unavailable: signing in still works, but this score is lost
   }
-}
-
-export function keepScoreForSignIn(score: PendingScore): void {
-  store(score, Date.now());
 }
 
 /** Saves the level a guest finished before signing in, if there is one */
@@ -43,30 +36,18 @@ export async function savePendingScore(userId: string): Promise<void> {
     const { score, savedAt } = JSON.parse(raw) as { score: PendingScore; savedAt: number };
     if (Date.now() - savedAt > MAX_AGE_MS) return;
 
-    const created = await createGameSession(userId);
-    if (!created.success || !created.data) {
-      store(score, savedAt); // nothing was saved, so try again next sign-in
-      throw new Error(created.error);
-    }
-
-    const { session, results } = score;
-    await completeGameSession(
-      created.data.id,
-      session.totalScore,
-      session.maxPossible,
-      session.percentage,
-      score.grade,
-      results.length,
-      score.playtimeSeconds
-    );
-    await saveAllRoundResults(created.data.id, userId, results);
-    const entry = await insertLeaderboardEntry({
+    const left = await saveLevel({
+      sessionId: null,
       userId,
-      score: Math.round(session.totalScore),
       playlistId: score.playlistId,
-      roundCount: results.length,
+      session: { ...score.session, grade: score.grade, playtimeSeconds: score.playtimeSeconds },
+      results: score.results,
+      roundCount: score.results.length,
     });
-    if (!entry.success) throw new Error(entry.error);
+    if (left) {
+      addToQueue(left);
+      throw new Error('Could not save the whole level, will try again');
+    }
   } catch (error) {
     logClientError(error, { source: 'savePendingScore' });
   }

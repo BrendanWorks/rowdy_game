@@ -1,28 +1,12 @@
-const QUEUE_KEY = 'rowdy_queue';
-const MAX_RETRIES = 3;
+import type { LevelSave } from '../lib/saveLevel';
 
-export interface QueuedSubmission {
+// Finished levels that couldn't be saved yet, waiting to be tried again
+
+const QUEUE_KEY = 'rowdy_queue';
+const MAX_RETRIES = 10;
+
+export interface QueuedSubmission extends LevelSave {
   id: string;
-  sessionId: string;
-  userId: string;
-  playlistId: number | null;
-  session: {
-    totalScore: number;
-    maxPossible: number;
-    percentage: number;
-    grade: string;
-    playtimeSeconds: number;
-  };
-  results: Array<{
-    gameId: number;
-    puzzleId: number;
-    roundNumber: number;
-    rawScore: number;
-    maxScore: number;
-    normalizedScore: number;
-    grade: string;
-  }>;
-  roundCount: number;
   timestamp: number;
   retryCount: number;
 }
@@ -45,31 +29,22 @@ function writeQueue(queue: QueuedSubmission[]): void {
   }
 }
 
-export function addToQueue(submission: Omit<QueuedSubmission, 'id' | 'timestamp' | 'retryCount'>): QueuedSubmission {
-  const queue = getQueue();
-  const entry: QueuedSubmission = {
-    ...submission,
+export function addToQueue(save: LevelSave): void {
+  writeQueue([...getQueue(), {
+    ...save,
     id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     timestamp: Date.now(),
     retryCount: 0,
-  };
-  queue.push(entry);
-  writeQueue(queue);
-  return entry;
+  }]);
 }
 
 export function removeFromQueue(id: string): void {
-  const queue = getQueue().filter(s => s.id !== id);
-  writeQueue(queue);
+  writeQueue(getQueue().filter(s => s.id !== id));
 }
 
-export function incrementRetryCount(id: string): void {
-  const queue = getQueue().map(s =>
-    s.id === id ? { ...s, retryCount: s.retryCount + 1 } : s
-  );
-  writeQueue(queue);
-}
-
-export function getRetryableItems(): QueuedSubmission[] {
-  return getQueue().filter(s => s.retryCount < MAX_RETRIES);
+/** Keeps what's still unsaved for another try, or gives up after too many */
+export function keepForRetry(id: string, left: LevelSave): void {
+  writeQueue(getQueue()
+    .map(s => (s.id === id ? { ...s, ...left, retryCount: s.retryCount + 1 } : s))
+    .filter(s => s.retryCount < MAX_RETRIES));
 }
