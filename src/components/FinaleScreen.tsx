@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { audioManager } from '../lib/audioManager';
+import TipLink from './TipLink';
 import { getFinaleTitle, LevelScores } from '../lib/levelScores';
 
 const FIRST_ROW_MS = 500;
@@ -238,6 +239,7 @@ export default function FinaleScreen({ levelIds, scores, onPlayAgain, onShowLead
           >
             See the leaderboard
           </button>
+          <TipLink />
         </div>
       </div>
     </div>

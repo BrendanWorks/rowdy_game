@@ -41,7 +41,6 @@ npm run lint
 ```
 VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
-VITE_STRIPE_PUBLISHABLE_KEY=
 ```
 
 ---
@@ -181,7 +180,7 @@ npm run build   # dist/ ready for deploy
 
 - **Offline resilience**: network loss currently crashes to a browser error page -- top post-launch priority
 - **Apple OAuth**: requires certificate setup, not yet enabled
-- **Stripe**: live mode activation pending -- switch keys, update Netlify env vars, test real transaction
+- **Tips**: a Stripe Payment Link set in `src/components/TipLink.tsx`; hidden while it's empty
 
 ---
 
