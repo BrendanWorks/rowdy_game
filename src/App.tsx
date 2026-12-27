@@ -373,22 +373,15 @@ export default function App() {
         .eq('user_id', userId)
         .not('playlist_id', 'is', null)
         .order('created_at', { ascending: false })
-        .limit(1);
+        .limit(50);
 
       if (!leaderboardRows || leaderboardRows.length === 0) {
         return anonymousSessionManager.getCurrentPlaylistId();
       }
 
-      const lastPlayedPlaylistId = leaderboardRows[0].playlist_id as number;
-      const sequence = anonymousSessionManager.getPlaylistSequence();
-      const lastPlayedIndex = sequence.indexOf(lastPlayedPlaylistId);
-
-      if (lastPlayedIndex === -1) {
-        return sequence[0];
-      }
-
-      const nextIndex = lastPlayedIndex >= sequence.length - 1 ? 0 : lastPlayedIndex + 1;
-      const nextPlaylistId = sequence[nextIndex];
+      const nextPlaylistId = anonymousSessionManager.nextAfterFinished(
+        leaderboardRows.map(row => row.playlist_id as number)
+      );
       anonymousSessionManager.update({ currentPlaylistId: nextPlaylistId, completedRounds: 0, roundScores: [] });
       return nextPlaylistId;
     } catch {
