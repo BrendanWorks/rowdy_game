@@ -10,26 +10,40 @@ interface AnonymousSession {
     grade: string;
   }>;
   lastUpdated: number;
+  orderVersion?: number;
 }
 
 const STORAGE_KEY = 'rowdy_anonymous_session';
 
-// Ordered playlist sequence - DO NOT MODIFY THIS ORDER!
-// 1=Wildly Inappropriate(22), 2=Junk Food(42), 3=Music(43), 4=Silver Screen(54),
-// 5=Booze(45), 6=Sports(46), 7=Money(47), 8=Hipsters(48), 9=Health(49), 10=Crazy World(52)
+// The order levels are played in. Level numbers, "next level" and the finale all
+// follow this list; playlists.sequence_order in the database only sorts Debug Mode.
+// 1=Junk Food(42), 2=Silver Screen(54), 3=Booze(45), 4=Sports(46), 5=Money(47),
+// 6=Music(43), 7=Hipsters(48), 8=Health(49), 9=Wildly Inappropriate(22), 10=Crazy World(52)
 //
-// Level 4 was Plot Twist (44) until it was deactivated and swapped for Silver
-// Screen (54). This list was never updated, so the app kept serving playlist 44
-// - is_active = false - as level 4. Ids here must stay in sync with the active
-// playlists; a deactivated id will still load, since loadPlaylist fetches by id.
-const PLAYLIST_SEQUENCE = [22, 42, 43, 54, 45, 46, 47, 48, 49, 52];
+// Ids must be active playlists; a deactivated one still loads, since
+// loadPlaylist fetches by id.
+const PLAYLIST_SEQUENCE = [42, 54, 45, 46, 47, 43, 48, 49, 22, 52];
+
+// Wildly Inappropriate used to be Level 1 and Music Level 3. Someone who was
+// about to play one of them, or had just finished it, goes on here instead, so
+// the move doesn't carry them past levels they haven't played.
+const RESUME_AFTER_MOVE: Record<number, number> = { 22: 42, 43: 54 };
+
+// Saved with a player's place, to tell places saved before the move
+const ORDER_VERSION = 2;
+
+const levelAfter = (playlistId: number): number =>
+  PLAYLIST_SEQUENCE[(PLAYLIST_SEQUENCE.indexOf(playlistId) + 1) % PLAYLIST_SEQUENCE.length];
 
 export const anonymousSessionManager = {
   get(): AnonymousSession | null {
     try {
       const data = localStorage.getItem(STORAGE_KEY);
       if (!data) return null;
-      return JSON.parse(data);
+      const session: AnonymousSession = JSON.parse(data);
+      if (session.orderVersion === ORDER_VERSION) return session;
+      const { currentPlaylistId } = session;
+      return { ...session, currentPlaylistId: RESUME_AFTER_MOVE[currentPlaylistId] ?? currentPlaylistId };
     } catch {
       return null;
     }
@@ -37,7 +51,7 @@ export const anonymousSessionManager = {
 
   save(session: AnonymousSession): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...session, orderVersion: ORDER_VERSION }));
     } catch {
     }
   },
@@ -66,15 +80,21 @@ export const anonymousSessionManager = {
 
   // Takes the finished level, so calling it twice can't skip one
   advancePastPlaylist(finished: number): number {
-    const currentIndex = PLAYLIST_SEQUENCE.indexOf(finished);
-
-    const nextIndex = currentIndex === -1 || currentIndex >= PLAYLIST_SEQUENCE.length - 1
-      ? 0
-      : currentIndex + 1;
-
-    const next = PLAYLIST_SEQUENCE[nextIndex];
+    const next = levelAfter(finished);
     this.update({ currentPlaylistId: next, completedRounds: 0, roundScores: [] });
     return next;
+  },
+
+  // Where a signed-in player goes next. Takes their finished levels, newest first
+  nextAfterFinished(finished: number[]): number {
+    const last = finished[0];
+    const next = levelAfter(last);
+    const resume = RESUME_AFTER_MOVE[last];
+    if (!resume || this.getCurrentPlaylistId() === next) return next;
+
+    // Finished in the new order if the level before it came first
+    const before = finished.find(id => id !== last);
+    return before !== undefined && levelAfter(before) === last ? next : resume;
   },
 
   isLastPlaylist(): boolean {
@@ -99,11 +119,6 @@ export const anonymousSessionManager = {
 
   // Debug helper to see what's next
   getNextPlaylistId(): number {
-    const current = this.getCurrentPlaylistId();
-    const currentIndex = PLAYLIST_SEQUENCE.indexOf(current);
-    const nextIndex = currentIndex === -1 || currentIndex >= PLAYLIST_SEQUENCE.length - 1
-      ? 0
-      : currentIndex + 1;
-    return PLAYLIST_SEQUENCE[nextIndex];
+    return levelAfter(this.getCurrentPlaylistId());
   }
 };
